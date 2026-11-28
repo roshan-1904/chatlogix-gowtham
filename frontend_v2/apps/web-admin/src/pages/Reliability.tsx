@@ -236,44 +236,40 @@ export function Reliability() {
           <button
             type="button"
             onClick={() => updateTab('failed')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'failed'
+            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'failed'
                 ? 'border-primary-600 text-primary-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            }`}
+              }`}
           >
             Failed replies
           </button>
           <button
             type="button"
             onClick={() => updateTab('paused')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'paused'
+            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'paused'
                 ? 'border-primary-600 text-primary-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            }`}
+              }`}
           >
             Paused AI
           </button>
           <button
             type="button"
             onClick={() => updateTab('wallet')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'wallet'
+            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'wallet'
                 ? 'border-primary-600 text-primary-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            }`}
+              }`}
           >
             Wallet blocks
           </button>
           <button
             type="button"
             onClick={() => updateTab('orders')}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === 'orders'
+            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'orders'
                 ? 'border-primary-600 text-primary-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            }`}
+              }`}
           >
             Stuck orders & Alerts
           </button>
@@ -312,33 +308,30 @@ export function Reliability() {
               <button
                 type="button"
                 onClick={() => setTimeRange('24h')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  timeRange === '24h'
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${timeRange === '24h'
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 Last 24h
               </button>
               <button
                 type="button"
                 onClick={() => setTimeRange('7d')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  timeRange === '7d'
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${timeRange === '7d'
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 Last 7d
               </button>
               <button
                 type="button"
                 onClick={() => setTimeRange('30d')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  timeRange === '30d'
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${timeRange === '30d'
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 Last 30d
               </button>

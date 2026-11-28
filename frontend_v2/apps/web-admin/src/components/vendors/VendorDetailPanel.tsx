@@ -352,6 +352,8 @@ export function VendorDetailPanel({ vendor }: VendorDetailPanelProps) {
   const configQuery = useQuery({
     queryKey: ['admin-vendor', vendor.id],
     queryFn: () => getVendorConfig(vendor.id),
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
   });
 
   const transactionsQuery = useQuery({
@@ -364,6 +366,11 @@ export function VendorDetailPanel({ vendor }: VendorDetailPanelProps) {
   const paymentFeeBps = configQuery.data?.paymentFeeBps ?? 100;
   const paymentsManaged = configQuery.data?.paymentsManagedByChatlogix ?? false;
   const paymentLinkAutoSend = configQuery.data?.paymentLinkAutoSend ?? false;
+  const totalProducts = configQuery.data?.productStats?.totalProducts ?? vendor.productCount ?? 0;
+  const availableProducts =
+    configQuery.data?.productStats?.availableProducts ?? vendor.availableProductCount ?? totalProducts;
+  const newProductsToday = configQuery.data?.productStats?.newProductsToday ?? vendor.newProductsToday ?? 0;
+  const newProducts7d = configQuery.data?.productStats?.newProducts7d ?? vendor.newProducts7d ?? 0;
   const transactions = transactionsQuery.data ?? [];
 
   return (
@@ -378,6 +385,12 @@ export function VendorDetailPanel({ vendor }: VendorDetailPanelProps) {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link to={`/vendor-chats?vendorId=${vendor.id}`}>
+              <Button variant="primary" size="sm" className="text-xs font-semibold flex items-center gap-1.5">
+                <span>💬</span>
+                <span>Chat with Vendor</span>
+              </Button>
+            </Link>
             <Link to={`/vendors/${vendor.id}/shop`}>
               <Button variant="ghost" size="sm" className="border border-gray-300 text-xs font-semibold">
                 View catalog and orders &rarr;
@@ -389,7 +402,25 @@ export function VendorDetailPanel({ vendor }: VendorDetailPanelProps) {
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div>
+            <dt className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+              Products Available
+            </dt>
+            <dd className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold text-[#072349]">
+                {availableProducts.toLocaleString('en-IN')}
+              </span>
+              {newProductsToday > 0 && (
+                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  +{newProductsToday} today
+                </span>
+              )}
+            </dd>
+            <dd className="mt-0.5 text-xs text-gray-500">
+              {totalProducts.toLocaleString('en-IN')} total &middot; +{newProducts7d} in 7d
+            </dd>
+          </div>
           <div>
             <dt className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
               AI wallet

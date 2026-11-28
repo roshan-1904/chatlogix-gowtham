@@ -16,8 +16,8 @@ export function DashboardSkeleton() {
   return (
     <div className="space-y-4 animate-pulse motion-reduce:animate-none">
       <div className="h-16 rounded-xl bg-gray-100" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {[1, 2, 3, 4, 5].map((i) => (
           <PulseBar key={i} />
         ))}
       </div>

@@ -14,6 +14,12 @@ export const businessInfoSchema = z.object({
   phone: z.string().regex(phoneRegex, 'Phone number must be in E.164 format (+123456789)'),
   email: z.string().regex(emailRegex, 'Invalid email format'),
   category: z.string().max(100, 'Category must be less than 100 characters').optional().nullable(),
+  shopAddress: z.string().max(2000, 'Shop address must be less than 2000 characters').optional().nullable(),
+  profilePictureUrl: z.string().optional().nullable(),
+  instagram: z.string().max(255, 'Instagram must be less than 255 characters').optional().nullable(),
+  facebook: z.string().max(255, 'Facebook must be less than 255 characters').optional().nullable(),
+  website: z.string().max(255, 'Website must be less than 255 characters').optional().nullable(),
+  bio: z.string().max(1000, 'Bio must be less than 1000 characters').optional().nullable(),
 });
 
 export type BusinessInfoFormData = z.infer<typeof businessInfoSchema>;

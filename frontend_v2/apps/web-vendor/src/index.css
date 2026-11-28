@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Poppins', Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -23,7 +23,8 @@ body {
   margin: 0;
   min-width: 320px;
   background-color: #ffffff;
-  color: #111827; /* text-gray-900 */
+  color: #111827;
+  /* text-gray-900 */
 }
 
 #root {
@@ -44,10 +45,12 @@ body {
 }
 
 @keyframes voice-pulse {
+
   0%,
   100% {
     transform: scaleY(1);
   }
+
   50% {
     transform: scaleY(0.42);
   }
@@ -102,22 +105,55 @@ body {
   font-style: normal;
 }
 
-/* Custom scrollbar for conversation list */
-.conversation-scrollbar::-webkit-scrollbar {
-  width: 6px;
+/* Animated Green Checkmark & Success Ripple */
+@keyframes checkmark-draw {
+  0% {
+    stroke-dashoffset: 48;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
 }
 
-.conversation-scrollbar::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 3px;
+@keyframes scale-pop {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
-.conversation-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+@keyframes ripple-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.75;
+  }
+
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
 }
 
-.conversation-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+.animate-checkmark-draw {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: checkmark-draw 0.55s 0.2s cubic-bezier(0.65, 0, 0.45, 1) forwards;
 }
 
+.animate-scale-pop {
+  animation: scale-pop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.animate-ripple-ring {
+  animation: ripple-ring 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}

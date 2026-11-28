@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import { z } from 'zod';
 import { invalidateCompactCatalog } from '../conversation/prefetch.js';
 import { normalizeProductEnglish } from '../utils/englishStorage.js';
-import { listProductMedia } from '../services/productMediaStorage.js';
+import { listProductMedia, toProductMediaDto } from '../services/productMediaStorage.js';
 
 export const productsRouter = express.Router();
 
@@ -29,6 +29,8 @@ const ProductCreateSchema = z.object({
   baseUnit: z.string().min(1).max(20),
   baseQuantity: z.number().positive().max(1000000),
   basePrice: z.number().int().positive().max(999999999), // In paise
+  discountPercent: z.number().int().min(0).max(100).optional().nullable(),
+  discountPrice: z.number().int().positive().max(999999999).optional().nullable(),
   isDivisible: z.boolean().default(false),
   minOrderQuantity: z.number().positive().optional(),
   maxOrderQuantity: z.number().positive().optional(),
@@ -72,6 +74,9 @@ export function resolveProductVendorId(req: express.Request): string {
     if (requestedVendorId) {
       return requestedVendorId;
     }
+    if (user?.vendorId) {
+      return user.vendorId;
+    }
     throw new TenantIsolationError(400, 'Vendor ID required');
   }
 
@@ -85,6 +90,45 @@ export function resolveProductVendorId(req: express.Request): string {
   }
 
   return tokenVendorId;
+}
+
+export function resolveDiscounts(
+  basePrice?: number,
+  discountPercent?: number | null,
+  discountPrice?: number | null
+): { discountPercent: number | null; discountPrice: number | null } {
+  if (!basePrice || basePrice <= 0) {
+    return { discountPercent: null, discountPrice: null };
+  }
+
+  const hasPercent = discountPercent !== undefined && discountPercent !== null && discountPercent > 0;
+  const hasPrice = discountPrice !== undefined && discountPrice !== null && discountPrice > 0;
+
+  if (!hasPercent && !hasPrice) {
+    return { discountPercent: null, discountPrice: null };
+  }
+
+  let finalPercent = hasPercent ? Math.round(Number(discountPercent)) : null;
+  let finalPrice = hasPrice ? Math.round(Number(discountPrice)) : null;
+
+  if (finalPercent !== null && (finalPrice === null || finalPrice <= 0)) {
+    finalPrice = Math.round(basePrice * (1 - finalPercent / 100));
+  } else if (finalPrice !== null && (finalPercent === null || finalPercent <= 0)) {
+    finalPercent = Math.round(((basePrice - finalPrice) / basePrice) * 100);
+  }
+
+  if (finalPrice !== null && finalPrice >= basePrice) {
+    throw new Error('Offer/discount price must be less than base price');
+  }
+
+  if (finalPercent !== null && (finalPercent <= 0 || finalPercent >= 100)) {
+    throw new Error('Discount percentage must be between 1% and 99%');
+  }
+
+  return {
+    discountPercent: finalPercent,
+    discountPrice: finalPrice,
+  };
 }
 
 // GET /api/products - List products for vendor with filtering and pagination
@@ -139,9 +183,21 @@ productsRouter.get('/', requireRole('vendor', 'admin'), async (req, res) => {
         where,
         skip,
         take: pageSize,
-        orderBy: { name: 'asc' }
+        orderBy: { name: 'asc' },
+        include: {
+          media: {
+            where: { isActive: true },
+            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }]
+          }
+        }
       });
       total = await prisma.product.count({ where });
+
+      // Transform media rows to DTO format with previewUrl
+      products = products.map((p: any) => ({
+        ...p,
+        media: Array.isArray(p.media) ? p.media.map(toProductMediaDto) : []
+      }));
     } catch (error: any) {
       // If Product model doesn't exist, return empty result
       if (error?.message?.includes('product') || error?.code === 'P2001') {
@@ -275,6 +331,16 @@ productsRouter.post('/', requireRole('vendor', 'admin'), async (req, res) => {
     
     const { vendorId: _ignored, ...productData } = validated;
 
+    if (productData.discountPercent !== undefined || productData.discountPrice !== undefined) {
+      const { discountPercent, discountPrice } = resolveDiscounts(
+        productData.basePrice,
+        productData.discountPercent,
+        productData.discountPrice
+      );
+      productData.discountPercent = discountPercent;
+      productData.discountPrice = discountPrice;
+    }
+
     // Create product
     const product = await prisma.product.create({
       data: {
@@ -355,6 +421,30 @@ productsRouter.put('/:id', requireRole('vendor', 'admin'), async (req, res) => {
     }
     
     const { vendorId: _ignored, ...productData } = validated;
+
+    const effectiveBasePrice = productData.basePrice ?? existing.basePrice;
+    if (productData.discountPercent !== undefined || productData.discountPrice !== undefined) {
+      const { discountPercent, discountPrice } = resolveDiscounts(
+        effectiveBasePrice,
+        productData.discountPercent !== undefined ? productData.discountPercent : existing.discountPercent,
+        productData.discountPrice !== undefined ? productData.discountPrice : existing.discountPrice
+      );
+      productData.discountPercent = discountPercent;
+      productData.discountPrice = discountPrice;
+    } else if (productData.basePrice !== undefined && existing.discountPercent && existing.discountPercent > 0) {
+      try {
+        const { discountPercent, discountPrice } = resolveDiscounts(
+          productData.basePrice,
+          existing.discountPercent,
+          null
+        );
+        productData.discountPercent = discountPercent;
+        productData.discountPrice = discountPrice;
+      } catch {
+        productData.discountPercent = null;
+        productData.discountPrice = null;
+      }
+    }
 
     // Update product
     const product = await prisma.product.update({

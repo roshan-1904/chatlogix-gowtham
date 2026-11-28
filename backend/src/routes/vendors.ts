@@ -105,6 +105,8 @@ const vendorListSelect = {
   submittedAt: true,
   walletBalanceMilli: true,
   markupPercent: true,
+  aiPickupDeliveryAddress: true,
+  onboardingData: true,
   createdAt: true
 };
 
@@ -114,10 +116,53 @@ vendorsRouter.get('/', requireRole('admin', 'vendor'), async (req, res) => {
     const isAdmin = req.user?.roles?.includes('admin');
 
     if (isAdmin) {
+      const now = new Date();
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      const istNow = new Date(now.getTime() + istOffsetMs);
+      const todayStart = new Date(
+        Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - istOffsetMs
+      );
+      const last7dStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
       const vendors = await prisma.vendor.findMany({
-        select: vendorListSelect
+        select: {
+          ...vendorListSelect,
+          products: {
+            select: {
+              id: true,
+              isActive: true,
+              inStock: true,
+              createdAt: true,
+            },
+          },
+        },
       });
-      return res.json(vendors);
+
+      const enriched = vendors.map((v) => {
+        const vendorProducts = v.products || [];
+        const activeProducts = vendorProducts.filter((p) => p.isActive);
+        const availableProducts = activeProducts.filter((p) => p.inStock);
+        const newToday = activeProducts.filter((p) => new Date(p.createdAt) >= todayStart);
+        const new7d = activeProducts.filter((p) => new Date(p.createdAt) >= last7dStart);
+
+        const { products: _, aiPickupDeliveryAddress, onboardingData, ...rest } = v;
+        const obData = (onboardingData && typeof onboardingData === 'object' ? onboardingData : {}) as Record<string, any>;
+        const shopAddress = aiPickupDeliveryAddress || obData.shopAddress || null;
+        const profilePictureUrl = obData.profilePictureUrl || obData.logoUrl || null;
+
+        return {
+          ...rest,
+          shopAddress,
+          profilePictureUrl,
+          totalProductCount: vendorProducts.length,
+          productCount: activeProducts.length,
+          availableProductCount: availableProducts.length,
+          newProductsToday: newToday.length,
+          newProducts7d: new7d.length,
+        };
+      });
+
+      return res.json(enriched);
     }
 
     const vendorId = req.user?.vendorId;
@@ -188,11 +233,23 @@ vendorsRouter.get('/:id/usage-analytics', requireVendorAccess(req => req.params.
 
 vendorsRouter.get('/:id/config', requireVendorAccess(req => req.params.id), async (req, res, next) => {
   try {
+    const vendorId = req.params.id;
+    const now = new Date();
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const istNow = new Date(now.getTime() + istOffsetMs);
+    const todayStart = new Date(
+      Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - istOffsetMs
+    );
+    const last7dStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
     const vendor = await prisma.vendor.findUnique({ 
-      where: { id: req.params.id },
+      where: { id: vendorId },
       select: {
         id: true,
         businessName: true,
+        phone: true,
+        email: true,
+        onboardingData: true,
         subscriptionPlan: true,
         subscriptionStatus: true,
         walletBalanceMilli: true,
@@ -210,13 +267,42 @@ vendorsRouter.get('/:id/config', requireVendorAccess(req => req.params.id), asyn
         aiPickupDeliveryAddress: true,
         aiToneExample: true,
         category: true,
-        catalogImportEnabled: true
+        catalogImportEnabled: true,
+        products: {
+          select: {
+            id: true,
+            isActive: true,
+            inStock: true,
+            createdAt: true,
+          },
+        },
       }
     });
     if (!vendor) return res.status(404).json({ error: 'not_found' });
+
+    const vendorProducts = vendor.products || [];
+    const activeProducts = vendorProducts.filter((p) => p.isActive);
+    const availableProducts = activeProducts.filter((p) => p.inStock).length;
+    const newProductsToday = activeProducts.filter((p) => new Date(p.createdAt) >= todayStart).length;
+    const newProducts7d = activeProducts.filter((p) => new Date(p.createdAt) >= last7dStart).length;
+
+    const obData = (vendor.onboardingData && typeof vendor.onboardingData === 'object'
+      ? vendor.onboardingData
+      : {}) as Record<string, any>;
+    const shopAddress = vendor.aiPickupDeliveryAddress || obData.shopAddress || null;
+    const profilePictureUrl = obData.profilePictureUrl || obData.logoUrl || null;
+
     res.json({
       id: vendor.id,
       businessName: vendor.businessName,
+      phone: vendor.phone,
+      email: vendor.email,
+      shopAddress,
+      profilePictureUrl,
+      instagram: obData.instagram || null,
+      facebook: obData.facebook || null,
+      website: obData.website || null,
+      bio: obData.bio || null,
       plan: vendor.subscriptionPlan,
       status: vendor.subscriptionStatus,
       walletBalanceMilli: vendor.walletBalanceMilli,
@@ -226,6 +312,13 @@ vendorsRouter.get('/:id/config', requireVendorAccess(req => req.params.id), asyn
       paymentLinkAutoSend: vendor.paymentLinkAutoSend,
       category: vendor.category ?? null,
       catalogImportEnabled: !!vendor.catalogImportEnabled,
+      productStats: {
+        totalProducts: vendorProducts.length,
+        activeProducts: activeProducts.length,
+        availableProducts,
+        newProductsToday,
+        newProducts7d
+      },
       ai: {
         botName: vendor.aiBotName,
         personality: vendor.aiPersonality,
@@ -1330,6 +1423,8 @@ vendorsRouter.get(
         phone: true,
         email: true,
         category: true,
+        aiPickupDeliveryAddress: true,
+        onboardingData: true,
         updatedAt: true,
       },
     });
@@ -1338,13 +1433,32 @@ vendorsRouter.get(
       return res.status(404).json({ error: 'Vendor not found' });
     }
     
-    res.json(vendor);
+    const obData = (vendor.onboardingData && typeof vendor.onboardingData === 'object'
+      ? vendor.onboardingData
+      : {}) as Record<string, any>;
+    const shopAddress = vendor.aiPickupDeliveryAddress || obData.shopAddress || null;
+    const profilePictureUrl = obData.profilePictureUrl || obData.logoUrl || null;
+
+    res.json({
+      id: vendor.id,
+      businessName: vendor.businessName,
+      phone: vendor.phone,
+      email: vendor.email,
+      category: vendor.category,
+      shopAddress,
+      profilePictureUrl,
+      instagram: obData.instagram || null,
+      facebook: obData.facebook || null,
+      website: obData.website || null,
+      bio: obData.bio || null,
+      updatedAt: vendor.updatedAt,
+    });
   })
 );
 
 /**
  * PUT /api/vendors/:id/business-info
- * Update business information (name, phone, email, category)
+ * Update business information (name, phone, email, category, shopAddress, profilePictureUrl, instagram, facebook, website, bio)
  */
 vendorsRouter.put(
   '/:id/business-info',
@@ -1354,13 +1468,37 @@ vendorsRouter.put(
     const vendorId = req.params.id;
     const validated = businessInfoSchema.parse(req.body);
     
+    const currentVendor = await prisma.vendor.findUnique({
+      where: { id: vendorId },
+      select: { email: true, onboardingData: true },
+    });
+    const currentOb = (currentVendor?.onboardingData && typeof currentVendor.onboardingData === 'object'
+      ? currentVendor.onboardingData
+      : {}) as Record<string, any>;
+
+    const updatedOb = {
+      ...currentOb,
+      ...(validated.profilePictureUrl !== undefined ? { profilePictureUrl: validated.profilePictureUrl } : {}),
+      ...(validated.shopAddress !== undefined ? { shopAddress: validated.shopAddress } : {}),
+      ...(validated.instagram !== undefined ? { instagram: validated.instagram } : {}),
+      ...(validated.facebook !== undefined ? { facebook: validated.facebook } : {}),
+      ...(validated.website !== undefined ? { website: validated.website } : {}),
+      ...(validated.bio !== undefined ? { bio: validated.bio } : {}),
+    };
+
+    const resolvedEmail = (validated.email && validated.email.trim().length > 0)
+      ? validated.email.trim()
+      : (currentVendor?.email || 'vendor@chatlogix.internal');
+
     const vendor = await prisma.vendor.update({
       where: { id: vendorId },
       data: {
         businessName: validated.businessName,
         phone: validated.phone,
-        email: validated.email,
+        email: resolvedEmail,
         category: validated.category ?? null,
+        ...(validated.shopAddress !== undefined ? { aiPickupDeliveryAddress: validated.shopAddress } : {}),
+        onboardingData: updatedOb,
       },
       select: {
         id: true,
@@ -1368,11 +1506,30 @@ vendorsRouter.put(
         phone: true,
         email: true,
         category: true,
+        aiPickupDeliveryAddress: true,
+        onboardingData: true,
         updatedAt: true,
       },
     });
     
-    res.json(vendor);
+    const ob = (vendor.onboardingData && typeof vendor.onboardingData === 'object'
+      ? vendor.onboardingData
+      : {}) as Record<string, any>;
+
+    res.json({
+      id: vendor.id,
+      businessName: vendor.businessName,
+      phone: vendor.phone,
+      email: vendor.email,
+      category: vendor.category,
+      shopAddress: vendor.aiPickupDeliveryAddress || ob.shopAddress || null,
+      profilePictureUrl: ob.profilePictureUrl || null,
+      instagram: ob.instagram || null,
+      facebook: ob.facebook || null,
+      website: ob.website || null,
+      bio: ob.bio || null,
+      updatedAt: vendor.updatedAt,
+    });
   })
 );
 

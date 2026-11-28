@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import toast from 'react-hot-toast';
-import { Button } from '@chatlogix/ui';
+import { Button, Modal } from '@chatlogix/ui';
 import { useVendorSettings } from '../../../hooks/settings/useVendorSettings';
 import { businessInfoSchema, type BusinessInfoFormData } from '../../../lib/validation/settingsSchemas';
 import { FormField } from '../FormField';
@@ -10,6 +10,7 @@ import { ConfirmationDialog } from '../ConfirmationDialog';
 import { Note } from '../Note';
 import { sendPhoneVerification, confirmPhoneVerification } from '../../../api/settings';
 import type { PhoneVerificationSendRequest } from '../../../types/settings';
+import { ProfileSuccessAnimation } from '../../profile/ProfileSuccessAnimation';
 
 interface AccountBusinessTabProps {
   vendorId: string;
@@ -24,6 +25,8 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
   } = useVendorSettings();
 
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [savedData, setSavedData] = useState<BusinessInfoFormData | null>(null);
   const [phoneVerificationStep, setPhoneVerificationStep] = useState<'none' | 'send' | 'verify'>('none');
   const [phoneSessionInfo, setPhoneSessionInfo] = useState<string | null>(null);
   const [verificationCode, setVerificationCode] = useState('');
@@ -92,8 +95,12 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
       }
 
       await updateBusinessInfo(data);
-      toast.success('Business information updated successfully');
       setShowConfirm(false);
+      setSavedData(data);
+      setShowSuccessModal(true);
+      toast.success('Successfully updated your profile details!', {
+        icon: '✅',
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to update business information');
     }
@@ -112,14 +119,21 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
         </p>
       </div>
 
-      <form onSubmit={form.handleSubmit(() => setShowConfirm(true))} className="space-y-6">
+      <form
+        onSubmit={(e) => {
+          void form.handleSubmit(() => setShowConfirm(true))(e);
+        }}
+        className="space-y-6"
+      >
         <FormField
           label="Business Name"
           name="businessName"
           type="text"
           value={form.watch('businessName')}
           onChange={(value) => form.setValue('businessName', value as string)}
-          onBlur={() => form.trigger('businessName')}
+          onBlur={() => {
+            void form.trigger('businessName');
+          }}
           error={form.formState.errors.businessName?.message}
           required
           helpText="Your business name as it appears to customers"
@@ -137,14 +151,23 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
                 setPhoneVerificationStep('send');
               }
             }}
-            onBlur={() => form.trigger('phone')}
+            onBlur={() => {
+              void form.trigger('phone');
+            }}
             error={form.formState.errors.phone?.message}
             required
             helpText="Phone number in E.164 format (e.g., +1234567890)"
           />
           {phoneVerificationStep === 'send' && (
             <div className="flex gap-2">
-              <Button type="button" onClick={handlePhoneChange} variant="ghost" size="sm">
+              <Button
+                type="button"
+                onClick={() => {
+                  void handlePhoneChange();
+                }}
+                variant="ghost"
+                size="sm"
+              >
                 Send Verification Code
               </Button>
             </div>
@@ -163,7 +186,13 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
                   className="px-3 py-2 border border-gray-300 rounded-lg"
                   maxLength={10}
                 />
-                <Button type="button" onClick={handlePhoneVerify} size="sm">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void handlePhoneVerify();
+                  }}
+                  size="sm"
+                >
                   Verify
                 </Button>
                 <Button
@@ -188,7 +217,9 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
           type="email"
           value={form.watch('email')}
           onChange={(value) => form.setValue('email', value as string)}
-          onBlur={() => form.trigger('email')}
+          onBlur={() => {
+            void form.trigger('email');
+          }}
           error={form.formState.errors.email?.message}
           required
           helpText="Email address for account notifications"
@@ -220,11 +251,28 @@ export function AccountBusinessTab({ vendorId }: AccountBusinessTabProps) {
 
       <ConfirmationDialog
         open={showConfirm}
-        onConfirm={form.handleSubmit(onSubmit)}
+        onConfirm={() => {
+          void form.handleSubmit(onSubmit)();
+        }}
         onCancel={() => setShowConfirm(false)}
         title="Confirm Changes"
         message="Are you sure you want to save these changes?"
       />
+
+      <Modal
+        isOpen={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        title="Profile Updated"
+        size="md"
+      >
+        <ProfileSuccessAnimation
+          businessName={savedData?.businessName || businessInfo?.businessName || ''}
+          category={savedData?.category || businessInfo?.category}
+          phone={savedData?.phone || businessInfo?.phone}
+          onViewProfile={() => setShowSuccessModal(false)}
+          onClose={() => setShowSuccessModal(false)}
+        />
+      </Modal>
     </div>
   );
 }

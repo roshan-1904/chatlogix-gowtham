@@ -2,11 +2,18 @@
  * Edit product page
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ProductForm } from '../components/products/ProductForm';
-import { getProduct, updateProduct } from '../lib/products';
+import {
+  getProduct,
+  updateProduct,
+  requestProductMediaUploadUrl,
+  uploadProductMediaViaApi,
+  uploadProductMediaToS3,
+  commitProductMedia,
+} from '../lib/products';
 import type { Product, ProductFormData } from '../types/product';
 
 export function ProductEdit() {
@@ -17,16 +24,11 @@ export function ProductEdit() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (id) {
-      loadProduct();
-    }
-  }, [id]);
-
-  const loadProduct = async () => {
+  const loadProduct = useCallback(async () => {
+    if (!id) return;
     try {
       setLoading(true);
-      const data = await getProduct(id!);
+      const data = await getProduct(id);
       setProduct(data);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load product';
@@ -35,9 +37,15 @@ export function ProductEdit() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
-  const handleSubmit = async (data: ProductFormData) => {
+  useEffect(() => {
+    if (id) {
+      void loadProduct();
+    }
+  }, [id, loadProduct]);
+
+  const handleSubmit = async (data: ProductFormData, pendingFiles?: File[]) => {
     if (!id) return;
 
     setIsSubmitting(true);
@@ -45,9 +53,36 @@ export function ProductEdit() {
 
     try {
       await updateProduct(id, data);
-      toast.success('Product updated successfully!', { id: toastId });
+
+      // If new photos were selected from laptop, upload them to the existing product
+      if (pendingFiles && pendingFiles.length > 0) {
+        toast.loading(`Uploading ${pendingFiles.length} photo${pendingFiles.length > 1 ? 's' : ''} from laptop...`, { id: toastId });
+        for (let i = 0; i < pendingFiles.length; i++) {
+          const file = pendingFiles[i];
+          try {
+            const urlRes = await requestProductMediaUploadUrl(id, {
+              filename: file.name,
+              contentType: file.type || 'image/jpeg',
+              sizeBytes: file.size,
+            });
+            if (urlRes.uploadViaApi && urlRes.uploadUrl) {
+              await uploadProductMediaViaApi(urlRes.uploadUrl, file, urlRes.requiredHeaders);
+            } else if (urlRes.presignedUrl) {
+              await uploadProductMediaToS3(urlRes.presignedUrl, file, urlRes.requiredHeaders);
+            }
+            await commitProductMedia(id, {
+              s3Key: urlRes.s3Key,
+              sortOrder: i,
+            });
+          } catch (uploadErr) {
+            console.warn('Failed to upload file:', file.name, uploadErr);
+          }
+        }
+      }
+
+      toast.success('Product updated successfully with photos!', { id: toastId });
       setTimeout(() => {
-        navigate('/catalog');
+        void navigate('/catalog');
       }, 500);
     } catch (err: unknown) {
       let message = 'Failed to update product. Please try again.';
@@ -68,7 +103,7 @@ export function ProductEdit() {
   };
 
   const handleCancel = () => {
-    navigate('/catalog');
+    void navigate('/catalog');
   };
 
   if (loading) {
@@ -88,7 +123,10 @@ export function ProductEdit() {
         <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
           <p className="text-xs sm:text-sm text-red-700">{error}</p>
           <button
-            onClick={() => navigate('/catalog')}
+            type="button"
+            onClick={() => {
+              void navigate('/catalog');
+            }}
             className="mt-3 sm:mt-4 text-xs sm:text-sm text-red-600 hover:text-red-800"
           >
             ← Back to Products

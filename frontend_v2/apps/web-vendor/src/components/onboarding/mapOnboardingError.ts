@@ -9,8 +9,17 @@ export function mapOnboardingError(error: unknown): string {
   if (lower.includes('already has an account') || lower.includes('phone_already_registered')) {
     return 'This number already has an account. Please log in instead.';
   }
+  if (lower.includes('phone number is not registered') || lower.includes('phone_not_registered')) {
+    return message;
+  }
+  if (lower.includes('before requesting another')) {
+    return message;
+  }
   if (lower.includes('email') && lower.includes('already')) {
     return 'That email is already used by another shop. Try a different email.';
+  }
+  if (lower.includes('expired') || lower.includes('invalid or expired session')) {
+    return 'Your verification session expired. Please click "Resend code" to get a new code.';
   }
   if (lower.includes('otp') || lower.includes('code') || lower.includes('invalid')) {
     return "That code didn't match. Check the SMS and try again.";

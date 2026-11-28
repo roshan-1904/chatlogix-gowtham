@@ -1,13 +1,20 @@
 import { config as loadEnv } from 'dotenv';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-// Attempt to load .env from current dir, then project root fallback, then backend dir
+// Attempt to load .env from module-relative backend dir first, then current dir, then fallback
+const selfEnvPath = fileURLToPath(new URL('../../.env', import.meta.url));
 const localEnvPath = path.resolve(process.cwd(), '.env');
+const chatlogixBackendEnvPath = path.resolve(process.cwd(), 'chatlogix', 'backend', '.env');
 const rootEnvPath = path.resolve(process.cwd(), '..', '.env');
 const backendEnvPath = path.resolve(process.cwd(), 'backend', '.env');
-if (existsSync(localEnvPath)) {
+if (existsSync(selfEnvPath)) {
+  loadEnv({ path: selfEnvPath });
+} else if (existsSync(chatlogixBackendEnvPath)) {
+  loadEnv({ path: chatlogixBackendEnvPath });
+} else if (existsSync(localEnvPath)) {
   loadEnv({ path: localEnvPath });
 } else if (existsSync(rootEnvPath)) {
   loadEnv({ path: rootEnvPath });

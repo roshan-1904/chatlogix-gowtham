@@ -145,12 +145,24 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-        <BrandLogo className="mb-6 h-8 w-auto" />
-        <h1 className="text-2xl font-bold text-[#072349]">
-          {step === 'phone' ? 'Sign in to Admin' : 'Enter verification code'}
-        </h1>
+    <div className="relative min-h-screen flex items-center justify-center clx-app-canvas overflow-hidden px-4">
+      <div
+        aria-hidden
+        className="clx-ambient-orb pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#68EEB1]/25 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="clx-ambient-orb-delayed pointer-events-none absolute -bottom-28 -left-24 h-96 w-96 rounded-full bg-[#0A2540]/12 blur-3xl"
+      />
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-md clx-page-enter">
+        <div className="h-1.5 w-full clx-brand-aurora" aria-hidden />
+        <div className="p-6 sm:p-8">
+          <div className="mb-6 inline-block clx-logo-hover">
+            <BrandLogo className="h-8 w-auto" />
+          </div>
+          <h1 className="text-2xl font-bold clx-gradient-heading">
+            {step === 'phone' ? 'Sign in to Admin' : 'Enter verification code'}
+          </h1>
         <p className="mt-1 text-sm text-gray-600">
           {step === 'phone'
             ? 'Use your admin account to review vendors and keep ChatLogix running.'
@@ -205,6 +217,7 @@ export function Login() {
               />
             </>
           )}
+        </div>
         </div>
       </div>
     </div>

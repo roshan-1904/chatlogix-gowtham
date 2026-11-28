@@ -22,12 +22,15 @@ export function Button({
   ...props
 }: Readonly<ButtonProps>) {
   const base =
-    'inline-flex items-center justify-center font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants: Record<ButtonVariant, string> = {
-    primary: 'bg-primary-500 text-white hover:bg-primary-500 focus:ring-primary-500',
-    secondary: 'bg-secondary-500 text-white hover:bg-secondary-500 focus:ring-secondary-500',
-    ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 focus:ring-gray-300',
+    primary:
+      'bg-[#0A2540] text-white hover:bg-[#072349] shadow-sm focus:ring-[#019D57] clx-btn-interactive clx-btn-shine',
+    secondary:
+      'bg-[#019D57] text-white hover:bg-[#018248] shadow-sm focus:ring-[#68EEB1] clx-btn-interactive clx-btn-shine',
+    ghost:
+      'bg-transparent text-gray-700 hover:bg-[#0A2540]/5 hover:text-[#0A2540] focus:ring-[#0A2540]/25 active:scale-[0.98]',
   };
 
   const sizes: Record<ButtonSize, string> = {
@@ -60,8 +63,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className="w-full">
         <input
           ref={ref}
-          className={`w-full px-4 py-2 border rounded-lg outline-none bg-white text-gray-900 placeholder:text-gray-400 ${
-            error ? 'border-red-500' : 'border-gray-300'
+          className={`w-full px-4 py-2 border rounded-lg outline-none bg-white text-gray-900 placeholder:text-gray-400 transition-all duration-200 hover:border-[#0A2540]/40 focus:border-[#019D57] focus:ring-4 focus:ring-[#68EEB1]/25 ${
+            error ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-gray-300'
           } ${className}`}
           {...props}
         />
@@ -84,16 +87,16 @@ export interface BadgeProps {
 
 export function Badge({ children, variant = 'default', className = '' }: Readonly<BadgeProps>) {
   const styles: Record<BadgeVariant, string> = {
-    default: 'bg-gray-100 text-gray-800',
-    success: 'bg-secondary-500 text-white',
-    warning: 'bg-yellow-500 text-white',
-    info: 'bg-primary-500 text-white',
-    secondary: 'bg-secondary-500 text-white',
+    default: 'bg-slate-100 text-[#0A2540]',
+    success: 'bg-[#019D57] text-white shadow-2xs',
+    warning: 'bg-amber-500 text-white shadow-2xs',
+    info: 'bg-[#0A2540] text-white shadow-2xs',
+    secondary: 'bg-[#019D57] text-white shadow-2xs',
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${styles[variant]} ${className}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${styles[variant]} ${className}`}
     >
       {children}
     </span>
@@ -113,8 +116,10 @@ export function Card({ title, children, className = '', footer }: Readonly<CardP
   const paddingClass = hasPadding ? '' : 'p-4';
 
   return (
-    <div className={`bg-white rounded-xl shadow-sm border border-gray-200/60 ${paddingClass} ${className}`}>
-      {title && <h3 className="text-sm font-medium text-gray-700 mb-1.5">{title}</h3>}
+    <div
+      className={`bg-white/95 rounded-xl border border-slate-200/80 clx-card ${paddingClass} ${className}`}
+    >
+      {title && <h3 className="text-sm font-semibold text-[#0A2540] mb-1.5">{title}</h3>}
       <div>{children}</div>
       {footer && <div className="mt-3">{footer}</div>}
     </div>

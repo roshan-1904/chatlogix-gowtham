@@ -34,7 +34,7 @@ export function buildRefreshCookieOptions(): CookieOptions {
   const domain = env.AUTH_COOKIE_DOMAIN?.trim();
   return {
     httpOnly: true,
-    path: '/api/auth',
+    path: '/',
     sameSite: secure ? 'none' : 'lax',
     secure,
     maxAge: getRefreshCookieMaxAgeMs(),

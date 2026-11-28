@@ -67,6 +67,8 @@ export interface Product {
   baseUnit: string;
   baseQuantity: number;
   basePrice: number; // In rupees for frontend (converted from paise)
+  discountPercent?: number | null;
+  discountPrice?: number | null; // In rupees for frontend (converted from paise)
   isDivisible: boolean;
   variants?: Variant[];
   isActive: boolean;
@@ -94,6 +96,8 @@ export interface ProductFormData {
   baseUnit: string;
   baseQuantity: number;
   basePrice: number; // In rupees
+  discountPercent?: number | null;
+  discountPrice?: number | null; // In rupees
   isDivisible: boolean;
   minOrderQuantity?: number;
   maxOrderQuantity?: number;

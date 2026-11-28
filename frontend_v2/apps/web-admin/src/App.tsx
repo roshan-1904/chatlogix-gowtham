@@ -12,6 +12,7 @@ import { Support } from './pages/Support';
 import { SupportNewCase } from './pages/SupportNewCase';
 import { SupportCaseDetail } from './pages/SupportCaseDetail';
 import { SupportConversation } from './pages/SupportConversation';
+import { VendorChats } from './pages/VendorChats';
 import { Controls } from './pages/Controls';
 import { ShopInspection } from './pages/ShopInspection';
 import { Templates } from './pages/Templates';
@@ -34,6 +35,7 @@ function App() {
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/vendors" element={<Vendors />} />
+                  <Route path="/vendor-chats" element={<VendorChats />} />
                   <Route path="/usage" element={<Usage />} />
                   <Route path="/usage/:vendorId" element={<VendorUsage />} />
                   <Route path="/reliability" element={<Reliability />} />

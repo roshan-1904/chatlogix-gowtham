@@ -17,7 +17,7 @@ import { ConnectWhatsAppPromo } from '../components/dashboard/ConnectWhatsAppPro
 import { NeedsAttentionPanel } from '../components/dashboard/NeedsAttentionPanel';
 import { DashboardSectionCard } from '../components/dashboard/DashboardSectionCard';
 import { buildNeedsAttentionItems } from '../components/dashboard/buildNeedsAttentionItems';
-import { IconChat, IconOrders, IconRevenue, IconWallet } from '../components/dashboard/dashboardIcons';
+import { IconCatalog, IconChat, IconOrders, IconRevenue, IconWallet } from '../components/dashboard/dashboardIcons';
 import { useDashboardStats } from '../hooks/dashboard/useDashboardStats';
 import { useVendorConfig } from '../hooks/useVendorConfig';
 import { formatAmountWithSymbol, formatWalletAmount } from '../utils/currency';
@@ -82,11 +82,11 @@ export function Dashboard() {
 
   const formattedRevenueTotal = useMemo(
     () => (stats ? formatAmountWithSymbol(stats.revenue.total) : ''),
-    [stats?.revenue.total]
+    [stats]
   );
   const formattedRevenueToday = useMemo(
     () => (stats ? formatAmountWithSymbol(stats.revenue.today) : ''),
-    [stats?.revenue.today]
+    [stats]
   );
 
   const needsAttentionItems = useMemo(() => {
@@ -161,7 +161,18 @@ export function Dashboard() {
           <ConnectWhatsAppPromo showLowBalanceLink={stats.billing.lowBalanceWarning} />
         )}
 
-        <section aria-label="Pulse metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section aria-label="Pulse metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 clx-stagger">
+          <DashboardMetricTile
+            label="Catalog products"
+            value={stats.products?.active ?? 0}
+            subValue={
+              (stats.products?.outOfStock ?? 0) > 0
+                ? `${stats.products.outOfStock} out of stock (${stats.products.total} total)`
+                : `${stats.products?.total ?? 0} total products`
+            }
+            icon={<IconCatalog className="h-4 w-4" />}
+            onClick={() => void navigate('/catalog')}
+          />
           <DashboardMetricTile
             label="Pending orders"
             value={stats.orders.pending}
@@ -196,7 +207,7 @@ export function Dashboard() {
         </section>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
-          <div className="space-y-4 lg:col-span-8">
+          <div className="space-y-4 lg:col-span-8 clx-stagger">
             <NeedsAttentionPanel items={needsAttentionItems} />
 
             <DashboardSectionCard
@@ -225,7 +236,7 @@ export function Dashboard() {
             </DashboardSectionCard>
           </div>
 
-          <aside className="space-y-4 lg:col-span-4">
+          <aside className="space-y-4 lg:col-span-4 clx-stagger">
             <WalletBalanceCard
               balanceMilli={stats.billing.balanceMilli}
               spentThisMonthMilli={stats.billing.spend.thisMonth}

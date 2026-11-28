@@ -56,15 +56,18 @@ export function SignupDemoPreview({ compact = false, className = '' }: SignupDem
         </ol>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md">
-        <div className="flex items-center gap-3 bg-primary-500 px-4 py-3 text-white">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-sm font-semibold">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lg clx-card clx-card-hover">
+        <div className="flex items-center gap-3 clx-brand-aurora px-4 py-3 text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-[#68EEB1]/40 text-sm font-semibold">
             {preview.chatName.slice(0, 1)}
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-tight">{preview.chatName}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/80">
-              <span className="h-1.5 w-1.5 rounded-full bg-secondary-500" />
+            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/85">
+              <span className="relative flex h-2 w-2">
+                <span className="clx-halo-ping absolute inline-flex h-full w-full rounded-full bg-[#68EEB1]" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#68EEB1]" />
+              </span>
               {preview.status}
             </p>
           </div>

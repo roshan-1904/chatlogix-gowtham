@@ -47,11 +47,13 @@ export function Login() {
     if (!authLoading && isAuthenticated) {
       void fetchOnboardingProfile()
         .then((profile) => {
-          navigate(redirectPathForStatus(profile.registrationStatus as any, profile.onboardingStep), {
+          void navigate(redirectPathForStatus(profile.registrationStatus, profile.onboardingStep), {
             replace: true,
           });
         })
-        .catch(() => navigate('/dashboard', { replace: true }));
+        .catch(() => {
+          void navigate('/dashboard', { replace: true });
+        });
     }
   }, [isAuthenticated, authLoading, navigate]);
 
@@ -130,7 +132,7 @@ export function Login() {
 
       await login(normalizedPhone, sessionInfo, data.otp);
       const profile = await fetchOnboardingProfile();
-      navigate(redirectPathForStatus(profile.registrationStatus, profile.onboardingStep));
+      void navigate(redirectPathForStatus(profile.registrationStatus, profile.onboardingStep));
     } catch (err) {
       setError(mapOnboardingError(err));
     } finally {
@@ -170,7 +172,7 @@ export function Login() {
 
   return (
     <PublicAuthSplit marketing={<LoginMarketingPanel />}>
-      <div className="mb-6">
+      <div className="mb-6 inline-block clx-logo-hover">
         <BrandLogo className="h-12 w-auto sm:h-14 lg:h-16" />
       </div>
 
@@ -180,7 +182,7 @@ export function Login() {
         </div>
       ) : null}
 
-      <h1 className="text-4xl font-semibold leading-tight tracking-tight text-gray-900 xl:text-[2.6rem]">
+      <h1 className="text-4xl font-semibold leading-tight tracking-tight clx-gradient-heading xl:text-[2.6rem]">
         {step === 'phone' ? loginForm.title : loginForm.otpTitle}
       </h1>
       <p className="mt-4 mb-6 text-base leading-relaxed text-gray-600">
@@ -196,7 +198,9 @@ export function Login() {
       {step === 'phone' ? (
         <PhoneLoginForm
           form={phoneForm}
-          onSubmit={handleSendCode}
+          onSubmit={(data) => {
+            void handleSendCode(data);
+          }}
           isLoading={isLoading}
           submitLabel={loginForm.cta}
         />
@@ -209,7 +213,9 @@ export function Login() {
           )}
           <OtpVerificationForm
             form={otpForm}
-            onSubmit={handleVerifyCode}
+            onSubmit={(data) => {
+              void handleVerifyCode(data);
+            }}
             phoneNumber={phoneNumber}
             isLoading={isLoading}
             onBack={handleBack}

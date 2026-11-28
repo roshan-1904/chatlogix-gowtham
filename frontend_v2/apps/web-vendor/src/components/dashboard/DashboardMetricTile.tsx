@@ -49,14 +49,14 @@ export const DashboardMetricTile = memo(function DashboardMetricTile({
       <div className="flex items-start justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 sm:text-xs">{label}</p>
         {icon && (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/5 text-primary-500">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#072349]/8 to-[#68EEB1]/25 text-[#019D57] ring-1 ring-[#019D57]/15 transition-transform duration-200 group-hover:scale-110">
             {icon}
           </span>
         )}
       </div>
       <p
         className={`text-xl font-bold leading-tight sm:text-2xl ${
-          highlight ? 'text-secondary-500' : 'text-primary-500'
+          highlight ? 'text-[#019D57]' : 'text-[#0A2540]'
         }`}
         aria-label={`${label} value is ${value}`}
       >
@@ -73,7 +73,7 @@ export const DashboardMetricTile = memo(function DashboardMetricTile({
       {trend && trend !== 'neutral' && (
         <p
           className={`text-[10px] font-medium sm:text-xs ${
-            trend === 'up' ? 'text-secondary-500' : 'text-red-500'
+            trend === 'up' ? 'text-[#019D57]' : 'text-red-500'
           }`}
           aria-label={`Trend is ${trend === 'up' ? 'up' : 'down'} compared to yesterday`}
         >
@@ -85,8 +85,8 @@ export const DashboardMetricTile = memo(function DashboardMetricTile({
 
   return (
     <Card
-      className={`rounded-xl border-gray-200/80 p-3 shadow-sm sm:p-4 ${
-        interactive ? 'transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-primary-500/30' : ''
+      className={`rounded-xl border-slate-200/80 p-3 shadow-sm sm:p-4 ${
+        interactive ? 'group clx-card-hover focus-within:ring-2 focus-within:ring-[#019D57]/35' : ''
       }`}
     >
       {body}

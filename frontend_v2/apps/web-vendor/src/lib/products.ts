@@ -17,114 +17,160 @@ import type {
   ProductMediaCommitInput,
 } from '../types/product';
 
+interface RawVariant {
+  label?: string;
+  attributes?: Record<string, string>;
+  sku?: string;
+  unit?: string;
+  baseQuantity?: number | string;
+  price?: number | string;
+  isDivisible?: boolean;
+  isActive?: boolean;
+}
+
+interface RawPricingObject {
+  pricing?: Record<string, number>;
+  isDivisible?: boolean;
+}
+
+interface RawProduct
+  extends Omit<
+    Product,
+    | 'variants'
+    | 'discountPercent'
+    | 'discountPrice'
+    | 'stockQuantity'
+    | 'baseQuantity'
+    | 'minOrderQuantity'
+    | 'maxOrderQuantity'
+  > {
+  variants?: string | RawVariant[] | RawPricingObject | Record<string, RawVariant> | null;
+  discountPercent?: number | string | null;
+  discountPrice?: number | null;
+  stockQuantity?: number | string | null;
+  baseQuantity: number | string;
+  minOrderQuantity?: number | string | null;
+  maxOrderQuantity?: number | string | null;
+}
+
+type RawProductsResponse =
+  | RawProduct[]
+  | {
+      products?: RawProduct[];
+      total?: number;
+      page?: number;
+      pageSize?: number;
+    };
+
 /**
  * Convert Product from API (paise) to display format (rupees)
  */
-function convertProductFromAPI(product: any): Product {
+function convertProductFromAPI(product: RawProduct): Product {
   // Handle variants: ensure it's an array before mapping
   let variants: Product['variants'] = undefined;
   if (product.variants) {
-    let variantsArray: any[] = [];
-    
+    let variantsArray: RawVariant[] = [];
+
     if (Array.isArray(product.variants)) {
       // Variants is already an array - process normally
       variantsArray = product.variants;
     } else if (typeof product.variants === 'string') {
       // Variants is a JSON string - try to parse it
       try {
-        const parsed = JSON.parse(product.variants);
+        const parsed: unknown = JSON.parse(product.variants);
         if (Array.isArray(parsed)) {
-          variantsArray = parsed;
+          variantsArray = parsed as RawVariant[];
         } else if (parsed && typeof parsed === 'object') {
+          const parsedObj = parsed as Record<string, unknown>;
           // Check if it's the API format with pricing object
-          if (parsed.pricing && typeof parsed.pricing === 'object') {
-            // Convert pricing object to variant array
-            // e.g., { "1box": 499, "2box": 950 } -> [{ quantity: 1, unit: "box", price: 499 }, ...]
-            const pricingKeys = Object.keys(parsed.pricing);
-            variantsArray = pricingKeys.map(key => {
-              // Parse key like "1box" or "2box" to extract quantity and unit
-              const match = key.match(/^(\d+)(.+)$/);
-              if (match) {
-                const quantity = parseInt(match[1], 10);
-                const unit = match[2] || product.baseUnit || 'box';
-                return {
-                  unit,
-                  baseQuantity: quantity,
-                  price: parsed.pricing[key],
-                  isDivisible: parsed.isDivisible || false
-                };
-              }
-              return null;
-            }).filter(Boolean);
+          if (parsedObj.pricing && typeof parsedObj.pricing === 'object') {
+            const pricingObj = parsedObj.pricing as Record<string, number>;
+            const parsedDivisible = Boolean(parsedObj.isDivisible);
+            const pricingKeys = Object.keys(pricingObj);
+            variantsArray = pricingKeys
+              .map((key): RawVariant | null => {
+                // Parse key like "1box" or "2box" to extract quantity and unit
+                const match = key.match(/^(\d+)(.+)$/);
+                if (match) {
+                  const quantity = parseInt(match[1], 10);
+                  const unit = match[2] || product.baseUnit || 'box';
+                  return {
+                    unit,
+                    baseQuantity: quantity,
+                    price: pricingObj[key],
+                    isDivisible: parsedDivisible,
+                  };
+                }
+                return null;
+              })
+              .filter((item): item is RawVariant => item !== null);
           } else {
-            // Check if it's an object with numeric keys (like {0: {...}, 1: {...}})
-            const keys = Object.keys(parsed);
-            if (keys.length > 0 && keys.every(k => !isNaN(Number(k)))) {
+            const recordObj = parsed as Record<string, RawVariant>;
+            const keys = Object.keys(recordObj);
+            if (keys.length > 0 && keys.every((k) => !isNaN(Number(k)))) {
               // It's an object with numeric keys, convert to array
-              variantsArray = keys.map(k => parsed[k]);
+              variantsArray = keys.map((k) => recordObj[k]);
             } else {
               // It's a single variant object, wrap it in an array
-              variantsArray = [parsed];
+              variantsArray = [parsed as RawVariant];
             }
           }
         }
       } catch (e) {
         console.warn('Failed to parse variants JSON string:', e);
       }
-    } else if (product.variants && typeof product.variants === 'object') {
+    } else if (typeof product.variants === 'object') {
+      const variantsObj = product.variants as RawPricingObject & Record<string, unknown>;
       // Check if it's the API format with pricing object
-      if (product.variants.pricing && typeof product.variants.pricing === 'object') {
-        // Convert pricing object to variant array
-        // e.g., { "1box": 49900, "2box": 95000 } -> [{ quantity: 1, unit: "box", price: 499 }, ...]
-        const pricingKeys = Object.keys(product.variants.pricing);
-        variantsArray = pricingKeys.map(key => {
-          // Parse key like "1box" or "2box" to extract quantity and unit
-          const match = key.match(/^(\d+)(.+)$/);
-          if (match) {
-            const quantity = parseInt(match[1], 10);
-            const unit = match[2] || product.baseUnit || 'box';
-            return {
-              unit,
-              baseQuantity: quantity,
-              price: product.variants.pricing[key], // Price is already in paise from API
-              isDivisible: product.variants.isDivisible || product.isDivisible || false
-            };
-          }
-          return null;
-        }).filter(Boolean);
+      if (variantsObj.pricing && typeof variantsObj.pricing === 'object') {
+        const pricingObj = variantsObj.pricing;
+        const pricingKeys = Object.keys(pricingObj);
+        variantsArray = pricingKeys
+          .map((key): RawVariant | null => {
+            // Parse key like "1box" or "2box" to extract quantity and unit
+            const match = key.match(/^(\d+)(.+)$/);
+            if (match) {
+              const quantity = parseInt(match[1], 10);
+              const unit = match[2] || product.baseUnit || 'box';
+              return {
+                unit,
+                baseQuantity: quantity,
+                price: pricingObj[key], // Price is already in paise from API
+                isDivisible: Boolean(variantsObj.isDivisible || product.isDivisible),
+              };
+            }
+            return null;
+          })
+          .filter((item): item is RawVariant => item !== null);
       } else {
-        // Variants is an object - try to convert to array
-        const keys = Object.keys(product.variants);
-        if (keys.length > 0 && keys.every(k => !isNaN(Number(k)))) {
+        const recordObj = product.variants as Record<string, RawVariant>;
+        const keys = Object.keys(recordObj);
+        if (keys.length > 0 && keys.every((k) => !isNaN(Number(k)))) {
           // It's an object with numeric keys, convert to array
-          variantsArray = keys.map(k => product.variants[k]);
+          variantsArray = keys.map((k) => recordObj[k]);
         } else {
           // It's a single variant object, wrap it in an array
-          variantsArray = [product.variants];
+          variantsArray = [product.variants as RawVariant];
         }
       }
     }
-    
+
     // Process the variants array if we have one
     if (variantsArray.length > 0) {
-      variants = variantsArray.map((v: any) => {
+      variants = variantsArray.map((v) => {
         // Determine if price is in paise or rupees
-        // If basePrice is in paise (e.g., 49900) and variant price is small (e.g., 499), 
-        // variant price is likely already in rupees
-        let priceInRupees = v.price || 0;
+        let priceInRupees = typeof v.price === 'number' ? v.price : Number(v.price || 0);
         const basePriceInPaise = product.basePrice || 0;
-        
-        // If variant price is much smaller than basePrice (less than 1/10th), 
+
+        // If variant price is much smaller than basePrice (less than 1/10th),
         // it's likely already in rupees. Otherwise, assume it's in paise.
         if (basePriceInPaise > 0 && priceInRupees > 0 && priceInRupees < basePriceInPaise / 10) {
           // Already in rupees, use as-is
-          priceInRupees = priceInRupees;
         } else if (priceInRupees >= 1000) {
           // Large value, likely in paise - convert to rupees
           priceInRupees = paiseToRupees(priceInRupees);
         }
-        // If price is between 0-1000, assume it's already in rupees
-        
+
         return {
           label: v.label || undefined,
           attributes: v.attributes && typeof v.attributes === 'object' ? v.attributes : undefined,
@@ -133,19 +179,29 @@ function convertProductFromAPI(product: any): Product {
           baseQuantity: Number(v.baseQuantity) || 1,
           price: priceInRupees,
           isDivisible: Boolean(v.isDivisible),
-          isActive: v.isActive !== false
+          isActive: v.isActive !== false,
         };
       });
     }
   }
 
   const media: ProductMedia[] | undefined = Array.isArray(product.media)
-    ? product.media.map((m: ProductMedia) => ({ ...m }))
+    ? product.media.map((m) => ({ ...m }))
     : undefined;
 
   return {
     ...product,
     basePrice: paiseToRupees(product.basePrice), // Convert to rupees for display
+    discountPercent:
+      product.discountPercent !== null && product.discountPercent !== undefined
+        ? Number(product.discountPercent)
+        : undefined,
+    discountPrice:
+      product.discountPrice !== null &&
+      product.discountPrice !== undefined &&
+      product.discountPrice > 0
+        ? paiseToRupees(product.discountPrice)
+        : undefined,
     variants,
     media,
     stockQuantity: product.stockQuantity ? Number(product.stockQuantity) : undefined,
@@ -158,19 +214,19 @@ function convertProductFromAPI(product: any): Product {
 /**
  * Convert Product to API format (paise)
  */
-function convertProductToAPI(product: Partial<ProductFormData>): any {
+function convertProductToAPI(product: Partial<ProductFormData>): Record<string, unknown> {
   // Handle variants: convert to array format expected by backend schema
-  let variants: any = undefined;
+  let variants: Array<Record<string, unknown>> | undefined = undefined;
   if (product.variants && Array.isArray(product.variants) && product.variants.length > 0) {
     // Backend expects variants as an array of VariantSchema objects
     // Each variant should have: unit, baseQuantity, price (in paise as integer), isDivisible
-    variants = product.variants.map(variant => {
-      const v: any = {
+    variants = product.variants.map((variant) => {
+      const v: Record<string, unknown> = {
         unit: variant.unit,
         baseQuantity: variant.baseQuantity,
         price: rupeesToPaise(variant.price),
         isDivisible: variant.isDivisible ?? false,
-        isActive: variant.isActive !== false
+        isActive: variant.isActive !== false,
       };
       if (variant.label) v.label = variant.label;
       if (variant.sku) v.sku = variant.sku;
@@ -182,7 +238,7 @@ function convertProductToAPI(product: Partial<ProductFormData>): any {
   }
 
   // Prepare the API payload - only include fields that should be sent
-  const apiData: any = {};
+  const apiData: Record<string, unknown> = {};
 
   // Basic Information
   if (product.name !== undefined) apiData.name = product.name;
@@ -204,6 +260,18 @@ function convertProductToAPI(product: Partial<ProductFormData>): any {
   if (product.baseQuantity !== undefined) apiData.baseQuantity = product.baseQuantity;
   if (product.basePrice !== undefined && product.basePrice > 0) {
     apiData.basePrice = rupeesToPaise(product.basePrice); // Convert to paise (integer)
+  }
+  if (product.discountPercent !== undefined) {
+    apiData.discountPercent =
+      product.discountPercent === null || product.discountPercent === 0
+        ? null
+        : Math.round(product.discountPercent);
+  }
+  if (product.discountPrice !== undefined) {
+    apiData.discountPrice =
+      product.discountPrice === null || product.discountPrice === 0
+        ? null
+        : rupeesToPaise(product.discountPrice);
   }
   if (product.isDivisible !== undefined) apiData.isDivisible = product.isDivisible;
   if (product.minOrderQuantity !== undefined) apiData.minOrderQuantity = product.minOrderQuantity;
@@ -238,18 +306,18 @@ export async function getProducts(
   filters?: ProductFilters
 ): Promise<{ products: Product[]; total: number; page: number; pageSize: number }> {
   const params = new URLSearchParams();
-  
+
   if (filters?.category) params.append('category', filters.category);
   if (filters?.isActive !== undefined) params.append('isActive', String(filters.isActive));
   if (filters?.search) params.append('search', filters.search);
   if (filters?.inStock !== undefined) params.append('inStock', String(filters.inStock));
   if (filters?.page) params.append('page', String(filters.page));
   if (filters?.pageSize) params.append('pageSize', String(filters.pageSize));
-  
-  const response = await apiClient.get<any>(`/products?${params.toString()}`);
-  
+
+  const response = await apiClient.get<RawProductsResponse>(`/products?${params.toString()}`);
+
   // Handle both paginated response and array response (for backward compatibility)
-  if (response.products && typeof response.total === 'number') {
+  if (!Array.isArray(response) && response.products && typeof response.total === 'number') {
     // Paginated response format
     return {
       products: response.products.map(convertProductFromAPI),
@@ -280,16 +348,18 @@ export async function getProducts(
  * Get single product by ID
  */
 export async function getProduct(id: string): Promise<Product> {
-  const product = await apiClient.get<any>(`/products/${id}`);
+  const product = await apiClient.get<RawProduct>(`/products/${id}`);
   return convertProductFromAPI(product);
 }
 
 /**
  * Create a new product
  */
-export async function createProduct(product: Omit<ProductFormData, 'isActive'> & { isActive?: boolean }): Promise<Product> {
+export async function createProduct(
+  product: Omit<ProductFormData, 'isActive'> & { isActive?: boolean }
+): Promise<Product> {
   const apiData = convertProductToAPI(product);
-  const created = await apiClient.post<any>('/products', apiData);
+  const created = await apiClient.post<RawProduct>('/products', apiData);
   return convertProductFromAPI(created);
 }
 
@@ -298,17 +368,14 @@ export async function createProduct(product: Omit<ProductFormData, 'isActive'> &
  */
 export async function updateProduct(id: string, product: Partial<ProductFormData>): Promise<Product> {
   const apiData = convertProductToAPI(product);
-  
-  // Log the data being sent for debugging
-  console.log('Updating product with data:', JSON.stringify(apiData, null, 2));
-  
+
   try {
-    const updated = await apiClient.put<any>(`/products/${id}`, apiData);
+    const updated = await apiClient.put<RawProduct>(`/products/${id}`, apiData);
     return convertProductFromAPI(updated);
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Log the full error for debugging
     console.error('Update product error:', error);
-    if (error.message) {
+    if (error instanceof Error && error.message) {
       console.error('Error message:', error.message);
     }
     throw error;
@@ -347,7 +414,7 @@ export async function getCategories(): Promise<string[]> {
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 16 * 1024 * 1024;
-const MAX_MEDIA_PER_PRODUCT = 10;
+const MAX_MEDIA_PER_PRODUCT = 50;
 
 const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PRODUCT_VIDEO_TYPES = ['video/mp4', 'video/3gpp'];

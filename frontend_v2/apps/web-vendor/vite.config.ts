@@ -71,6 +71,10 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       port: 3000,
+      hmr: {
+        host: '127.0.0.1',
+        port: 3000,
+      },
       open: 'http://127.0.0.1:3000/login',
     },
     build: {

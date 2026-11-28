@@ -13,6 +13,19 @@ export interface AdminVendorListRow {
   walletBalanceMilli: number;
   markupPercent: number;
   createdAt: string;
+  productCount?: number;
+  availableProductCount?: number;
+  newProductsToday?: number;
+  newProducts7d?: number;
+  shopAddress?: string | null;
+  profilePictureUrl?: string | null;
+}
+
+export interface AdminVendorProductStats {
+  totalProducts: number;
+  availableProducts: number;
+  newProductsToday: number;
+  newProducts7d: number;
 }
 
 export interface AdminVendorConfig {
@@ -27,6 +40,7 @@ export interface AdminVendorConfig {
   paymentLinkAutoSend: boolean;
   category: string | null;
   catalogImportEnabled: boolean;
+  productStats?: AdminVendorProductStats;
   ai: Record<string, unknown>;
 }
 
@@ -174,6 +188,11 @@ export interface AdminDashboardSummary {
   approvedVendors: number;
   pendingApproval: number;
   orderRevenuePaiseMonth: number;
+  totalProducts?: number;
+  availableProducts?: number;
+  newProductsToday?: number;
+  newProducts7d?: number;
+  newProductsMonth?: number;
 }
 
 export async function getDashboardSummary(): Promise<AdminDashboardSummary> {

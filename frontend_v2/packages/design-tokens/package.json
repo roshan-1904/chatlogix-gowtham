@@ -13,7 +13,9 @@
     },
     "./tailwind": "./tailwind.config.js",
     "./nativewind": "./nativewind.config.js",
-    "./form-controls.css": "./src/form-controls.css"
+    "./form-controls.css": "./src/form-controls.css",
+    "./scrollbars.css": "./src/scrollbars.css",
+    "./brand-theme.css": "./src/brand-theme.css"
   },
   "scripts": {
     "build": "tsup",

@@ -11,9 +11,9 @@ export interface ApiClientConfig {
 
 export class ApiError extends Error {
   status: number;
-  data?: any;
+  data?: unknown;
 
-  constructor(message: string, status: number, data?: any) {
+  constructor(message: string, status: number, data?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -83,18 +83,24 @@ export class ApiClient {
         // alone is undefined and every failure collapses into the generic
         // status text. Callers map on the message, so unwrap both shapes.
         let errorMessage = `API Error: ${response.status} ${response.statusText}`;
-        let errorData: any = undefined;
+        let errorData: unknown = undefined;
         try {
-          errorData = await response.json();
-          const nested =
-            errorData?.error && typeof errorData.error === 'object'
-              ? errorData.error.message
-              : undefined;
-          errorMessage =
-            errorData?.message ||
-            nested ||
-            (typeof errorData?.error === 'string' ? errorData.error : undefined) ||
-            errorMessage;
+          const parsed: unknown = await response.json();
+          errorData = parsed;
+          if (parsed && typeof parsed === 'object') {
+            const record = parsed as { message?: unknown; error?: unknown };
+            const nested =
+              record.error && typeof record.error === 'object'
+                ? (record.error as { message?: unknown }).message
+                : undefined;
+            if (typeof record.message === 'string' && record.message) {
+              errorMessage = record.message;
+            } else if (typeof nested === 'string' && nested) {
+              errorMessage = nested;
+            } else if (typeof record.error === 'string' && record.error) {
+              errorMessage = record.error;
+            }
+          }
         } catch {
           // If JSON parsing fails, use default message
         }
@@ -112,7 +118,7 @@ export class ApiClient {
         return undefined as T;
       }
 
-      return response.json();
+      return (await response.json()) as T;
     } catch (error) {
       // Retry on network errors
       if (retryCount < this.retries && error instanceof TypeError) {

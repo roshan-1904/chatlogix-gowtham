@@ -8,6 +8,12 @@ export interface BusinessInfo {
   phone: string;
   email: string;
   category: string | null;
+  shopAddress?: string | null;
+  profilePictureUrl?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  website?: string | null;
+  bio?: string | null;
   updatedAt: string;
 }
 
@@ -16,6 +22,12 @@ export interface BusinessInfoUpdate {
   phone: string;
   email: string;
   category?: string | null;
+  shopAddress?: string | null;
+  profilePictureUrl?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  website?: string | null;
+  bio?: string | null;
 }
 
 export interface AIConfig {
@@ -55,7 +67,7 @@ export interface AIConfigUpdate {
 export interface OrderSettings {
   category: string | null;
   askForPreferredDeliveryDate: boolean;
-  orderPreparationConfig: any | null;
+  orderPreparationConfig: Record<string, unknown> | null;
   orderPrefix: string | null;
   minimumOrderValue: number | null;
   aiPreparationTimeMinutes?: number | null; // Backward compatibility
@@ -64,7 +76,7 @@ export interface OrderSettings {
 export interface OrderSettingsUpdate {
   category?: string | null;
   askForPreferredDeliveryDate?: boolean;
-  orderPreparationConfig?: any | null;
+  orderPreparationConfig?: Record<string, unknown> | null;
   orderPrefix?: string | null;
   minimumOrderValue?: number | null;
 }
@@ -79,7 +91,7 @@ export interface NotificationSettings {
     start: string; // HH:MM format
     end: string; // HH:MM format
   };
-  [key: string]: any; // Allow additional fields
+  [key: string]: unknown; // Allow additional fields
 }
 
 export interface MatchingConfig {
@@ -91,7 +103,7 @@ export interface MatchingConfig {
   productPriceField?: string;
   supportedLanguages?: string[];
   aiMatchingModel?: string;
-  [key: string]: any; // Allow additional fields
+  [key: string]: unknown; // Allow additional fields
 }
 
 export interface TimezoneSettings {

@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useLogout } from '@chatlogix/auth';
-import { Badge, BrandLogo, Button } from '@chatlogix/ui';
+import { useAuth, useLogout } from '@chatlogix/auth';
+import { Badge, BrandLogo, Button, Modal } from '@chatlogix/ui';
+import { useVendorConfig } from '../../hooks/useVendorConfig';
 import { formatTrialLeft, fetchTrialWallet, ONBOARDING_STEP_LABELS } from '../../lib/onboarding';
 import { NeedHelpFooter } from './NeedHelpFooter';
 import { OnboardingGuidePanel, type OnboardingGuideCopy } from './OnboardingGuidePanel';
@@ -59,6 +60,9 @@ export function OnboardingLayout({
 }: OnboardingLayoutProps) {
   const navigate = useNavigate();
   const logout = useLogout();
+  const { user } = useAuth();
+  const { data: vendor } = useVendorConfig();
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const { data: wallet, isLoading } = useQuery({
     queryKey: ['trial-wallet'],
     queryFn: fetchTrialWallet,
@@ -184,12 +188,26 @@ export function OnboardingLayout({
             </nav>
           )}
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {!hideWallet && (
               <Badge variant="info" className="rounded-full px-2.5 py-1">
                 {isLoading ? '…' : formatTrialLeft(wallet?.balanceMilli ?? 0)}
               </Badge>
             )}
+            {/* Profile Logo Button */}
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+              title="Click to view Vendor details"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500 text-white font-bold text-xs">
+                {vendor?.businessName ? vendor.businessName.slice(0, 2).toUpperCase() : 'V'}
+              </span>
+              <span className="hidden sm:inline font-semibold max-w-[120px] truncate">
+                {vendor?.businessName ?? 'Profile'}
+              </span>
+            </button>
             <Button type="button" variant="ghost" size="sm" onClick={handleLogout}>
               {onboardingCopy.help.logout}
             </Button>
@@ -265,6 +283,91 @@ export function OnboardingLayout({
       <div className="shrink-0">
         <NeedHelpFooter className={demoMode ? 'px-3 py-1.5 text-xs' : undefined} />
       </div>
+
+      {/* Vendor Profile Details Modal */}
+      <Modal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        title="Vendor Profile & Details"
+        size="md"
+      >
+        <div className="space-y-4 py-2">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-gradient-to-r from-primary-50 to-blue-50 border border-primary-100">
+            <div className="h-12 w-12 rounded-xl bg-primary-600 text-white flex items-center justify-center text-lg font-bold shadow-sm">
+              {vendor?.businessName ? vendor.businessName.slice(0, 2).toUpperCase() : 'V'}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-gray-900 truncate">
+                {vendor?.businessName ?? 'Vendor Account'}
+              </h3>
+              <p className="text-xs text-gray-600 font-mono">{user?.phoneNumber || 'No phone set'}</p>
+            </div>
+            <div className="ml-auto">
+              <Badge variant="info">Onboarding</Badge>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+              <span className="text-gray-400 font-semibold uppercase text-[10px] tracking-wider block">Shop Name</span>
+              <span className="font-bold text-gray-800 text-sm mt-0.5 block truncate">
+                {vendor?.businessName ?? 'In Setup'}
+              </span>
+            </div>
+
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+              <span className="text-gray-400 font-semibold uppercase text-[10px] tracking-wider block">Phone Number</span>
+              <span className="font-bold text-gray-800 text-sm mt-0.5 block truncate">
+                {user?.phoneNumber ?? 'Not provided'}
+              </span>
+            </div>
+
+            {user?.vendorId && (
+              <div className="col-span-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <span className="text-gray-400 font-semibold uppercase text-[10px] tracking-wider block">Vendor ID</span>
+                <span className="font-mono text-gray-700 text-xs mt-0.5 block break-all">
+                  {user.vendorId}
+                </span>
+              </div>
+            )}
+
+            <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+              <span className="text-emerald-700 font-semibold uppercase text-[10px] tracking-wider block">Trial Wallet</span>
+              <span className="font-bold text-emerald-800 text-sm mt-0.5 block">
+                {formatTrialLeft(wallet?.balanceMilli ?? 0)}
+              </span>
+            </div>
+
+            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <span className="text-blue-700 font-semibold uppercase text-[10px] tracking-wider block">Status</span>
+              <span className="font-bold text-blue-800 text-sm mt-0.5 block capitalize">
+                {user?.registrationStatus ?? 'Onboarding'}
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-gray-200 flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsProfileModalOpen(false)}
+              className="text-xs border border-gray-300"
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-xs text-rose-600 border border-rose-200 hover:bg-rose-50"
+            >
+              Log out
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

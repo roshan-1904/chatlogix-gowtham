@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -82,44 +83,46 @@ export function Modal({
     xl: 'max-w-4xl',
   };
 
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (closeOnClickOutside && e.target === e.currentTarget) {
-      onClose();
-    }
-  };
-
-  return (
+  const modalMarkup = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
-      onClick={handleBackdropClick}
     >
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 transition-opacity"
-        aria-hidden="true"
-      />
+      {closeOnClickOutside ? (
+        <button
+          type="button"
+          aria-label="Close modal"
+          onClick={onClose}
+          className="clx-modal-backdrop fixed inset-0 w-full h-full cursor-default focus:outline-none"
+        />
+      ) : (
+        <div
+          className="clx-modal-backdrop fixed inset-0"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Modal Content */}
       <div
         ref={modalRef}
-        className={`relative bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200`}
-        onClick={(e) => e.stopPropagation()}
+        className={`clx-modal-panel relative z-10 bg-white rounded-2xl w-full ${sizeClasses[size]} max-h-[90dvh] overflow-hidden flex flex-col`}
       >
+        <div className="h-1 w-full shrink-0 clx-brand-aurora" aria-hidden="true" />
         {/* Header */}
         {(title || closeOnClickOutside) && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
             {title && (
-              <h2 id="modal-title" className="text-lg font-semibold text-gray-900">
+              <h2 id="modal-title" className="text-lg font-semibold text-[#0A2540]">
                 {title}
               </h2>
             )}
             {closeOnClickOutside && (
               <button
                 onClick={onClose}
-                className="ml-auto text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 rounded-lg p-1"
+                className="ml-auto text-gray-400 hover:text-[#0A2540] hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#019D57] rounded-lg p-1.5 transition-colors"
                 aria-label="Close modal"
               >
                 <svg
@@ -141,9 +144,15 @@ export function Modal({
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">{children}</div>
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return modalMarkup;
+  }
+
+  return createPortal(modalMarkup, document.body);
 }
 

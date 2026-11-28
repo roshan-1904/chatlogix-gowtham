@@ -18,6 +18,7 @@ import { CatalogImportPhoto } from './pages/CatalogImportPhoto';
 import { CatalogImportTemplate } from './pages/CatalogImportTemplate';
 import { CatalogImportGoLive } from './pages/CatalogImportGoLive';
 import { Settings } from './pages/Settings';
+import { Support } from './pages/Support';
 import { Wallet } from './pages/Wallet';
 import { OrderPayments } from './pages/OrderPayments';
 import { WhatsAppConnect } from './pages/settings/WhatsAppConnect';
@@ -112,6 +113,7 @@ function App() {
                   <Route path="/faqs/:id/edit" element={<FaqEdit />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/settings/whatsapp" element={<WhatsAppConnect />} />
+                  <Route path="/support" element={<Support />} />
                   <Route path="/wallet" element={<Wallet />} />
                   <Route path="/order-payments" element={<OrderPayments />} />
                   <Route path="*" element={<div>404 - Page Not Found</div>} />

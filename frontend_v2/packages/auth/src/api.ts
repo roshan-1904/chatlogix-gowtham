@@ -1,4 +1,5 @@
 import type { AuthResponse, RefreshResponse, SendCodeResponse, SignupResponse } from './types';
+import { tokenStorage } from './storage';
 
 export interface AuthApiConfig {
   baseURL: string;
@@ -57,7 +58,7 @@ export class AuthApi {
       throw new Error(await errorMessageFrom(response, 'Failed to send code'));
     }
 
-    return response.json();
+    return (await response.json()) as SendCodeResponse;
   }
 
   async verifyCode(
@@ -76,7 +77,7 @@ export class AuthApi {
       throw new Error(await errorMessageFrom(response, 'Failed to verify code'));
     }
 
-    return response.json();
+    return (await response.json()) as AuthResponse;
   }
 
   async signupVerify(
@@ -95,13 +96,23 @@ export class AuthApi {
       throw new Error(await errorMessageFrom(response, 'Failed to create account'));
     }
 
-    return response.json();
+    return (await response.json()) as SignupResponse;
   }
 
-  async refresh(): Promise<RefreshResponse | null> {
+  async refresh(fallbackRefreshToken?: string | null): Promise<RefreshResponse | null> {
+    const rToken = fallbackRefreshToken ?? tokenStorage.getRefreshToken();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (rToken) {
+      headers['x-refresh-token'] = rToken;
+    }
+
     const response = await fetch(`${this.baseURL}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
+      headers,
+      body: JSON.stringify({ refreshToken: rToken || undefined }),
     });
 
     if (response.status === 401) {
@@ -112,7 +123,7 @@ export class AuthApi {
       throw new Error(await errorMessageFrom(response, 'Failed to refresh session'));
     }
 
-    return response.json();
+    return (await response.json()) as RefreshResponse;
   }
 
   async logout(): Promise<void> {

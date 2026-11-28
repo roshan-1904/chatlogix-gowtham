@@ -7,8 +7,8 @@ export function SignupMarketingPanel() {
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <p className="text-sm font-medium uppercase tracking-wide text-secondary-600">{hero.kicker}</p>
-      <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-balance text-primary-500 xl:text-[2.6rem]">
+      <p className="text-sm font-semibold uppercase tracking-wide text-[#019D57]">{hero.kicker}</p>
+      <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-balance clx-gradient-heading xl:text-[2.6rem]">
         {hero.h1}
       </h1>
       <p className="mt-4 text-base leading-relaxed text-gray-600">{hero.subhead}</p>

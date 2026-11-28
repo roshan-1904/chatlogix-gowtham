@@ -47,7 +47,7 @@ export function OtpVerificationForm({
     return undefined;
   }, [resendTimer]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setHasSubmitted(true);
     const otpString = otpValues.join('');
@@ -59,7 +59,7 @@ export function OtpVerificationForm({
 
     if (isLoading && autoSubmittedOtp.current === otpString) return;
     autoSubmittedOtp.current = otpString;
-    form.handleSubmit(onSubmit)(e);
+    void form.handleSubmit(onSubmit)(e);
   };
 
   const handleResend = async () => {
@@ -156,7 +156,7 @@ export function OtpVerificationForm({
           </button>
         </div>
 
-        <label className="block text-sm font-medium text-gray-700 mb-3">
+        <label htmlFor="otp-digit-0" className="block text-sm font-medium text-gray-700 mb-3">
           Verification Code
         </label>
 
@@ -164,6 +164,7 @@ export function OtpVerificationForm({
           {otpValues.map((value, index) => (
             <input
               key={index}
+              id={`otp-digit-${index}`}
               ref={(el) => {
                 inputRefs.current[index] = el;
               }}

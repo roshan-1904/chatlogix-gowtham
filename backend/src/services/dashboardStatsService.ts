@@ -114,7 +114,7 @@ async function fetchDashboardStatsFromDB(
   const startOfWeek = new Date(startOfToday);
   startOfWeek.setDate(startOfWeek.getDate() - (DAILY_SPEND_WINDOW_DAYS - 1));
 
-  // Parallel queries for performance
+  // Run queries in controlled batches to avoid exhausting the database connection pool
   const [
     orderStats,
     totalOrders,
@@ -124,16 +124,6 @@ async function fetchDashboardStatsFromDB(
     revenueStats,
     todayRevenue,
     thisMonthRevenue,
-    spendTotal,
-    spendThisMonth,
-    spendThisWeek,
-    spendToday,
-    spendBySource,
-    conversationStats,
-    productsStats,
-    recentConversations,
-    recentOrders,
-    dailySpendRows,
   ] = await Promise.all([
     // Orders stats - optimized single query (filtered by date range)
     DatabaseRetryService.withRetry(
@@ -246,7 +236,17 @@ async function fetchDashboardStatsFromDB(
       'order_aggregate_month_revenue',
       { vendorId }
     ),
+  ]);
 
+  // Batch 2: Credit usage stats
+  const [
+    spendTotal,
+    spendThisMonth,
+    spendThisWeek,
+    spendToday,
+    spendBySource,
+    dailySpendRows,
+  ] = await Promise.all([
     // Credits usage - total
     DatabaseRetryService.withRetry(
       () =>
@@ -316,6 +316,29 @@ async function fetchDashboardStatsFromDB(
       { vendorId }
     ),
 
+    // Daily spend for trends (trailing DAILY_SPEND_WINDOW_DAYS)
+    DatabaseRetryService.withRetry(
+      () =>
+        prisma.creditUsage.groupBy({
+          by: ['usageDate'],
+          where: {
+            vendorId,
+            usageDate: { gte: startOfWeek },
+          },
+          _sum: { chargedMilli: true },
+        }),
+      'creditUsage_groupBy_daily',
+      { vendorId }
+    ),
+  ]);
+
+  // Batch 3: Conversations, Products, and Recent activities
+  const [
+    conversationStats,
+    productsStats,
+    recentConversations,
+    recentOrders,
+  ] = await Promise.all([
     // Conversations stats - optimized with includes
     DatabaseRetryService.withRetry(
       () =>
@@ -392,21 +415,6 @@ async function fetchDashboardStatsFromDB(
           take: 10,
         }),
       'order_findMany_recent',
-      { vendorId }
-    ),
-
-    // Daily spend for trends (trailing DAILY_SPEND_WINDOW_DAYS)
-    DatabaseRetryService.withRetry(
-      () =>
-        prisma.creditUsage.groupBy({
-          by: ['usageDate'],
-          where: {
-            vendorId,
-            usageDate: { gte: startOfWeek },
-          },
-          _sum: { chargedMilli: true },
-        }),
-      'creditUsage_groupBy_daily',
       { vendorId }
     ),
   ]);

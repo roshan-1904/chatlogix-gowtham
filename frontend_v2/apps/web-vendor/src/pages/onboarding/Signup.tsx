@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { useLogin, useAuth } from '@chatlogix/auth';
+import { useLogin, useAuth, type RegistrationStatus } from '@chatlogix/auth';
 import { BrandLogo, PhoneLoginForm, OtpVerificationForm } from '@chatlogix/ui';
 import { normalizePhoneToE164 } from '@chatlogix/utils';
 import { executeFirebaseRecaptcha } from '../../lib/firebaseRecaptcha';
@@ -44,12 +44,12 @@ export function Signup() {
     if (!isAuthenticated) return;
     void fetchOnboardingProfile()
       .then((profile) => {
-        navigate(redirectPathForStatus(profile.registrationStatus, profile.onboardingStep), {
+        void navigate(redirectPathForStatus(profile.registrationStatus, profile.onboardingStep), {
           replace: true,
         });
       })
       .catch(() => {
-        navigate(redirectPathForStatus(user?.registrationStatus, 1), { replace: true });
+        void navigate(redirectPathForStatus(user?.registrationStatus, 1), { replace: true });
       });
   }, [isAuthenticated, user, navigate]);
 
@@ -97,7 +97,9 @@ export function Signup() {
       const fullPhone = normalizePhoneToE164(`${phoneData.countryCode}${phoneData.phone}`);
       const result = await signup(fullPhone, sessionInfo, data.otp);
       toast.success(onboardingCopy.signup.success);
-      navigate(result.redirectTo ?? redirectPathForStatus(result.user.registrationStatus as any, 1));
+      void navigate(
+        result.redirectTo ?? redirectPathForStatus(result.user.registrationStatus as RegistrationStatus | undefined, 1)
+      );
     } catch (err) {
       const msg = mapOnboardingError(err);
       setError(msg);
@@ -116,7 +118,7 @@ export function Signup() {
 
   return (
     <PublicAuthSplit marketing={<SignupMarketingPanel />}>
-      <div className="mb-6">
+      <div className="mb-6 inline-block clx-logo-hover">
         <BrandLogo className="h-12 w-auto sm:h-14 lg:h-16" />
       </div>
 
@@ -160,13 +162,14 @@ export function Signup() {
       {step === 'phone' ? (
         <PhoneLoginForm
           form={phoneForm}
-          onSubmit={handleSendCode}
+          onSubmit={(data) => {
+            void handleSendCode(data);
+          }}
           isLoading={isLoading}
           phoneLabel={formCopy.phone.fieldLabel}
           helperText={formCopy.phone.helper}
           submitLabel={formCopy.phone.cta}
           footnote={formCopy.phone.footnote}
-          autoFocus
           labelClassName="block text-base font-medium text-gray-700 mb-2"
           helperClassName="mt-2 text-sm text-gray-600"
           footnoteClassName="mt-3 text-center text-sm text-gray-600"
@@ -180,7 +183,9 @@ export function Signup() {
           )}
           <OtpVerificationForm
             form={otpForm}
-            onSubmit={handleVerify}
+            onSubmit={(data) => {
+              void handleVerify(data);
+            }}
             phoneNumber={otpPhoneLabel}
             isLoading={isLoading}
             onBack={() => setStep('phone')}

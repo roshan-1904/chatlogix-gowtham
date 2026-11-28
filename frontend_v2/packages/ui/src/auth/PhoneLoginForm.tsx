@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button, Input } from '../primitives';
 import { CountryCodeSelector } from './CountryCodeSelector';
@@ -30,9 +31,21 @@ export function PhoneLoginForm({
   footnoteClassName = 'mt-3 text-center text-xs text-gray-500',
 }: Readonly<PhoneLoginFormProps>) {
   const countryCode = form.watch('countryCode') || '+91';
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const { ref: registerPhoneRef, ...phoneField } = form.register('phone');
+
+  useEffect(() => {
+    if (autoFocus) {
+      phoneInputRef.current?.focus();
+    }
+  }, [autoFocus]);
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form
+      onSubmit={(e) => {
+        void form.handleSubmit(onSubmit)(e);
+      }}
+    >
       <div className="space-y-6">
         <div>
           <label htmlFor="phone" className={labelClassName}>
@@ -48,7 +61,11 @@ export function PhoneLoginForm({
             </div>
             <div className="flex-1 min-w-0">
               <Input
-                {...form.register('phone')}
+                {...phoneField}
+                ref={(el) => {
+                  registerPhoneRef(el);
+                  phoneInputRef.current = el;
+                }}
                 type="tel"
                 id="phone"
                 placeholder="12345 67890"
@@ -57,7 +74,6 @@ export function PhoneLoginForm({
                 className="w-full h-[42px]"
                 maxLength={10}
                 inputMode="numeric"
-                autoFocus={autoFocus}
               />
             </div>
           </div>

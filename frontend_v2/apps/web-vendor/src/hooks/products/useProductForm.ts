@@ -2,7 +2,7 @@
  * Hook for managing product form state with validation
  */
 
-import { useState, useCallback, SetStateAction } from 'react';
+import { useState, useCallback, useMemo, type SetStateAction } from 'react';
 import type { ProductFormData, Product } from '../../types/product';
 
 interface FieldErrors {
@@ -36,6 +36,8 @@ const defaultFormData: ProductFormData = {
   baseUnit: '',
   baseQuantity: 1,
   basePrice: 0,
+  discountPercent: undefined,
+  discountPrice: undefined,
   isDivisible: false,
   minOrderQuantity: undefined,
   maxOrderQuantity: undefined,
@@ -49,24 +51,32 @@ const defaultFormData: ProductFormData = {
 export function useProductForm(options: UseProductFormOptions = {}): UseProductFormReturn {
   const { initialData, product } = options;
   
-  const initialFormData: ProductFormData = product ? {
-    name: product.name,
-    description: product.description || '',
-    category: product.category || '',
-    imageUrl: product.imageUrl || '',
-    tags: product.tags || [],
-    baseUnit: product.baseUnit,
-    baseQuantity: product.baseQuantity,
-    basePrice: product.basePrice,
-    isDivisible: product.isDivisible,
-    minOrderQuantity: product.minOrderQuantity,
-    maxOrderQuantity: product.maxOrderQuantity,
-    variants: product.variants || [],
-    stockQuantity: product.stockQuantity,
-    inStock: product.inStock,
-    keywords: product.keywords || [],
-    isActive: product.isActive,
-  } : { ...defaultFormData, ...initialData };
+  const initialFormData: ProductFormData = useMemo(
+    () =>
+      product
+        ? {
+            name: product.name,
+            description: product.description || '',
+            category: product.category || '',
+            imageUrl: product.imageUrl || '',
+            tags: product.tags || [],
+            baseUnit: product.baseUnit,
+            baseQuantity: product.baseQuantity,
+            basePrice: product.basePrice,
+            discountPercent: product.discountPercent ?? undefined,
+            discountPrice: product.discountPrice ?? undefined,
+            isDivisible: product.isDivisible,
+            minOrderQuantity: product.minOrderQuantity,
+            maxOrderQuantity: product.maxOrderQuantity,
+            variants: product.variants || [],
+            stockQuantity: product.stockQuantity,
+            inStock: product.inStock,
+            keywords: product.keywords || [],
+            isActive: product.isActive,
+          }
+        : { ...defaultFormData, ...initialData },
+    [product, initialData]
+  );
 
   const [formData, setFormData] = useState<ProductFormData>(initialFormData);
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
@@ -124,6 +134,27 @@ export function useProductForm(options: UseProductFormOptions = {}): UseProductF
         }
         if (typeof value === 'number' && value > 9999999.99) {
           return 'Base price cannot exceed ₹9,999,999.99';
+        }
+        break;
+
+      case 'discountPercent':
+        if (value !== undefined && value !== null && value !== '') {
+          const num = Number(value);
+          if (isNaN(num) || num <= 0 || num >= 100) {
+            return 'Discount must be between 1% and 99%';
+          }
+        }
+        break;
+
+      case 'discountPrice':
+        if (value !== undefined && value !== null && value !== '') {
+          const num = Number(value);
+          if (isNaN(num) || num <= 0) {
+            return 'Offer price must be greater than 0';
+          }
+          if (formData.basePrice && num >= formData.basePrice) {
+            return 'Offer price must be less than base price';
+          }
         }
         break;
       
@@ -202,6 +233,8 @@ export function useProductForm(options: UseProductFormOptions = {}): UseProductF
       'maxOrderQuantity',
       'keywords',
       'stockQuantity',
+      'discountPercent',
+      'discountPrice',
     ];
 
     for (const field of optionalFields) {

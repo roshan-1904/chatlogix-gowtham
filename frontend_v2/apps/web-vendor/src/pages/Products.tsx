@@ -11,8 +11,10 @@ import { ProductFilters } from '../components/products/ProductFilters';
 import { getCategories } from '../lib/products';
 import { useCatalogImportEnabled, useVendorConfig } from '../hooks/useVendorConfig';
 import { EntryPickerModal } from '../components/catalogImport/EntryPickerModal';
+import { FixOfferModal } from '../components/products/FixOfferModal';
 import { isTemplateAvailable, listJobs } from '../lib/catalogImport';
 import type { JobListEntry } from '../types/catalogImport';
+import type { Product } from '../types/product';
 
 const VIEW_MODE_STORAGE_KEY = 'productListViewMode';
 
@@ -24,6 +26,7 @@ export function Products() {
   });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
+  const [fixingOfferProduct, setFixingOfferProduct] = useState<Product | null>(null);
   const [bulkAction, setBulkAction] = useState<'activate' | 'deactivate' | 'delete' | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -68,7 +71,7 @@ export function Products() {
       }
     };
 
-    fetchCategories();
+    void fetchCategories();
   }, []);
 
   useEffect(() => {
@@ -91,7 +94,7 @@ export function Products() {
   }, [importEnabled]);
 
   const handleEdit = (id: string) => {
-    navigate(`/catalog/${id}/edit`);
+    void navigate(`/catalog/${id}/edit`);
   };
 
   const handleDelete = (id: string) => {
@@ -153,7 +156,12 @@ export function Products() {
               Smart Import
             </Button>
           )}
-          <Button onClick={() => navigate('/catalog/new')} className="w-full sm:w-auto">
+          <Button
+            onClick={() => {
+              void navigate('/catalog/new');
+            }}
+            className="w-full sm:w-auto"
+          >
             Add Product
           </Button>
         </div>
@@ -170,7 +178,9 @@ export function Products() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => navigate(`/catalog/import?jobId=${deferredJobs[0].id}`)}
+            onClick={() => {
+              void navigate(`/catalog/import?jobId=${deferredJobs[0].id}`);
+            }}
           >
             Review now
           </Button>
@@ -196,7 +206,7 @@ export function Products() {
               size="sm"
               onClick={() => {
                 setBulkAction('activate');
-                handleBulkAction();
+                void handleBulkAction();
               }}
               className="text-xs sm:text-sm"
             >
@@ -207,7 +217,7 @@ export function Products() {
               size="sm"
               onClick={() => {
                 setBulkAction('deactivate');
-                handleBulkAction();
+                void handleBulkAction();
               }}
               className="text-xs sm:text-sm"
             >
@@ -219,12 +229,23 @@ export function Products() {
               onClick={() => {
                 if (confirm('Are you sure you want to delete selected products?')) {
                   setBulkAction('delete');
-                  handleBulkAction();
+                  void handleBulkAction();
                 }
               }}
               className="text-xs sm:text-sm"
             >
               Delete
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const target = products.find(p => selectedIds.includes(p.id));
+                if (target) setFixingOfferProduct(target);
+              }}
+              className="text-xs sm:text-sm text-emerald-700 bg-emerald-50 border-emerald-300 hover:bg-emerald-100"
+            >
+              🏷️ Fix Offers
             </Button>
             <Button
               variant="ghost"
@@ -254,13 +275,24 @@ export function Products() {
         loading={loading}
         onEdit={handleEdit}
         onDelete={handleDelete}
-        onToggleStatus={handleToggleStatus}
+        onToggleStatus={(id, isActive) => {
+          void handleToggleStatus(id, isActive);
+        }}
+        onFixOffer={(product) => setFixingOfferProduct(product)}
         onPageChange={(newPage) => setFilters({ ...filters, page: newPage })}
         onPageSizeChange={(newPageSize) => setFilters({ ...filters, pageSize: newPageSize, page: 1 })}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
+      />
+
+      {/* Fix the Offers Modal */}
+      <FixOfferModal
+        isOpen={!!fixingOfferProduct}
+        product={fixingOfferProduct}
+        onClose={() => setFixingOfferProduct(null)}
+        onOfferSaved={refetch}
       />
 
       <EntryPickerModal
@@ -288,7 +320,12 @@ export function Products() {
               <Button variant="secondary" onClick={() => setDeleteConfirm(null)}>
                 Cancel
               </Button>
-              <Button variant="primary" onClick={confirmDelete}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  void confirmDelete();
+                }}
+              >
                 Delete
               </Button>
             </div>

@@ -121,6 +121,7 @@ model Vendor {
   productMedia                   ProductMedia[]
   staffCases                     StaffCase[]
   staffAuditLogs                 StaffAuditLog[]
+  vendorAdminMessages            VendorAdminMessage[]
 
   @@map("Vendor")
 }
@@ -803,6 +804,8 @@ model Product {
   baseUnit         String   @db.VarChar(20)
   baseQuantity     Decimal  @default(1) @db.Decimal(10, 3)
   basePrice        Int
+  discountPercent  Int?
+  discountPrice    Int?
   isDivisible      Boolean  @default(false)
   variants         Json?
   isActive         Boolean  @default(true)
@@ -1253,6 +1256,29 @@ model StaffAuditLog {
   @@index([vendorId, createdAt(sort: Desc)])
   @@index([action, createdAt(sort: Desc)])
   @@map("StaffAuditLog")
+}
+
+model VendorAdminMessage {
+  id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  vendorId         String
+  sender           String   @db.VarChar(20)
+  senderName       String?  @db.VarChar(100)
+  senderId         String?  @db.VarChar(100)
+  message          String
+  messageType      String   @default("text") @db.VarChar(20)
+  mediaUrl         String?
+  mediaMimeType    String?  @db.VarChar(120)
+  mediaFileName    String?  @db.VarChar(255)
+  mediaSizeBytes   Int?
+  mediaDurationSec Float?
+  readByAdmin      Boolean  @default(false)
+  readByVendor     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now()) @updatedAt
+  vendor           Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, createdAt(sort: Asc)], map: "idx_vam_vendor_created")
+  @@map("VendorAdminMessage")
 }
 
 enum MessageProcessingStatus {

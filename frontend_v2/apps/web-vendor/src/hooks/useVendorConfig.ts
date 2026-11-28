@@ -5,6 +5,14 @@ import { apiClient } from '../lib/api';
 export interface VendorConfig {
   id: string;
   businessName: string;
+  phone?: string | null;
+  email?: string | null;
+  shopAddress?: string | null;
+  profilePictureUrl?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  website?: string | null;
+  bio?: string | null;
   plan: string;
   status: string;
   walletBalanceMilli: number;

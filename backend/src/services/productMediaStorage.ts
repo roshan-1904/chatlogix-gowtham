@@ -29,8 +29,8 @@ export type ProductMediaKind = 'image' | 'video';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_VIDEO_BYTES = 16 * 1024 * 1024; // 16 MB
 
-/** PM6: at most 10 active assets per product. */
-export const MAX_ACTIVE_MEDIA_PER_PRODUCT = 10;
+/** PM6: at most 50 active assets per product. */
+export const MAX_ACTIVE_MEDIA_PER_PRODUCT = 50;
 
 export const PRESIGNED_UPLOAD_EXPIRY_SECONDS = 15 * 60;
 

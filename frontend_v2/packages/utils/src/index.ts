@@ -70,7 +70,7 @@ export const validatePhone = (phone: string): boolean => {
   return digits.length >= 10 && digits.length <= 15;
 };
 
-export const debounce = <T extends (...args: any[]) => any>(
+export const debounce = <T extends (...args: never[]) => unknown>(
   func: T,
   wait: number
 ): ((...args: Parameters<T>) => void) => {
@@ -78,7 +78,11 @@ export const debounce = <T extends (...args: any[]) => any>(
   
   return (...args: Parameters<T>) => {
     if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
+    timeout = setTimeout(() => {
+      func(...args);
+    }, wait);
   };
 };
+
+export { installTouchDragScroll } from './dragScroll';
 

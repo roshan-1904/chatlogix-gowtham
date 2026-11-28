@@ -52,6 +52,13 @@ export function CountryCodeSelector({ value, onChange, disabled }: CountryCodeSe
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -102,12 +109,12 @@ export function CountryCodeSelector({ value, onChange, disabled }: CountryCodeSe
         <div className="absolute z-50 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg max-h-96 overflow-hidden">
           <div className="p-2 border-b border-gray-200">
             <input
+              ref={searchInputRef}
               type="text"
               placeholder="Search country..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              autoFocus
             />
           </div>
           <div className="overflow-y-auto max-h-80">

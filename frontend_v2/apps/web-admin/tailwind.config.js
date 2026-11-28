@@ -9,6 +9,13 @@ export default {
   ],
   theme: {
     ...designTokens.theme,
+    extend: {
+      ...designTokens.theme.extend,
+      fontFamily: {
+        ...designTokens.theme.extend.fontFamily,
+        sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+      },
+    },
   },
   plugins: [],
 };

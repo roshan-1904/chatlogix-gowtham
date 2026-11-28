@@ -16,6 +16,7 @@ interface ProductListProps {
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onToggleStatus: (id: string, isActive: boolean) => void;
+  onFixOffer?: (product: Product) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   viewMode?: 'table' | 'grid';
@@ -33,6 +34,7 @@ export function ProductList({
   onEdit,
   onDelete,
   onToggleStatus,
+  onFixOffer,
   onPageChange,
   onPageSizeChange,
   viewMode = 'table',
@@ -61,7 +63,7 @@ export function ProductList({
   if (loading) {
     return (
       <div className="space-y-4">
-        {[...Array(5)].map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-20 bg-gray-200 animate-pulse rounded" />
         ))}
       </div>
@@ -142,6 +144,7 @@ export function ProductList({
                   onEdit={() => onEdit(product.id)}
                   onDelete={() => onDelete(product.id)}
                   onToggleStatus={() => onToggleStatus(product.id, !product.isActive)}
+                  onFixOffer={onFixOffer ? () => onFixOffer(product) : undefined}
                   isSelected={selectedIds.includes(product.id)}
                   onSelect={(selected) => handleSelect(product.id, selected)}
                 />
@@ -162,6 +165,7 @@ export function ProductList({
               onEdit={() => onEdit(product.id)}
               onDelete={() => onDelete(product.id)}
               onToggleStatus={() => onToggleStatus(product.id, !product.isActive)}
+              onFixOffer={onFixOffer ? () => onFixOffer(product) : undefined}
             />
           ))}
         </div>

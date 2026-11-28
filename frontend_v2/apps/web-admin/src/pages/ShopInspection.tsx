@@ -70,6 +70,8 @@ export function ShopInspection() {
       return res.products ?? [];
     },
     enabled: Boolean(vendorId) && activeTab === 'catalog',
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
   });
 
   // 2. Orders Query
@@ -156,6 +158,11 @@ export function ShopInspection() {
           }`}
         >
           Catalog Products
+          {products !== undefined && (
+            <span className="ml-2 rounded-full bg-primary-100 px-2 py-0.5 text-xs font-bold text-primary-800">
+              {products.filter((p) => p.isActive).length}
+            </span>
+          )}
         </button>
         <button
           type="button"

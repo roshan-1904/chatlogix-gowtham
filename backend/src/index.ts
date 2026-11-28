@@ -33,6 +33,7 @@ import { adminUsageRouter } from './routes/adminUsage.js';
 import { adminReliabilityRouter } from './routes/adminReliability.js';
 import { adminSupportRouter } from './routes/adminSupport.js';
 import { adminControlsRouter } from './routes/adminControls.js';
+import { vendorAdminChatRouter } from './routes/vendorAdminChat.js';
 import { startFxRateRefreshLoop } from './services/platformSettingsService.js';
 import { startAutoRechargeBackgroundLoops } from './services/wallet/autoRechargeService.js';
 import { walletEnv } from './config/env.js';
@@ -102,7 +103,8 @@ async function bootstrap() {
     express.raw({ type: 'application/json' }),
     razorpayWebhookHandler
   );
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
   app.get('/', (_req, res) => {
     res.json({
@@ -153,6 +155,7 @@ async function bootstrap() {
   // accepts header or query and falls through to the kill switch.
   app.use('/api/catalog-import', catalogImportRouter);
   app.use('/api/catalog-enhance', authenticate, catalogEnhanceRouter);
+  app.use('/api/vendor-chat', authenticate, vendorAdminChatRouter);
 
   // Mount before the `/api` routers below. Those attach `authenticate` to
   // every `/api/*` path, so a later `/api/docs` mount never runs and the
@@ -187,32 +190,37 @@ async function bootstrap() {
   const server = app.listen(port, () => {
     logger.info({ port }, 'HTTP server started');
     if (env.NODE_ENV !== 'test') {
-      releaseTransfersTimer = setInterval(() => {
-        void releaseDueTransfers().catch((err) => {
-          logger.error({ err }, 'releaseDueTransfers job failed');
-        });
-      }, 5 * 60 * 1000);
-      refundDraftTimer = setInterval(() => {
-        void expireRefundDrafts().catch((err) => {
-          logger.error({ err }, 'expireRefundDrafts job failed');
-        });
-      }, 15 * 60 * 1000);
-      settlementIntentTimer = setInterval(() => {
+      const enableBackgroundSweeps = env.NODE_ENV === 'production' || process.env.ENABLE_BACKGROUND_SWEEPS === 'true';
+      if (enableBackgroundSweeps) {
+        releaseTransfersTimer = setInterval(() => {
+          void releaseDueTransfers().catch((err) => {
+            logger.error({ err }, 'releaseDueTransfers job failed');
+          });
+        }, 5 * 60 * 1000);
+        refundDraftTimer = setInterval(() => {
+          void expireRefundDrafts().catch((err) => {
+            logger.error({ err }, 'expireRefundDrafts job failed');
+          });
+        }, 15 * 60 * 1000);
+        settlementIntentTimer = setInterval(() => {
+          void runSettlementIntentSweep().catch((err) => {
+            logger.error({ err }, 'runSettlementIntentSweep job failed');
+          });
+        }, 15 * 60 * 1000);
         void runSettlementIntentSweep().catch((err) => {
-          logger.error({ err }, 'runSettlementIntentSweep job failed');
+          logger.error({ err }, 'runSettlementIntentSweep initial run failed');
         });
-      }, 15 * 60 * 1000);
-      void runSettlementIntentSweep().catch((err) => {
-        logger.error({ err }, 'runSettlementIntentSweep initial run failed');
-      });
-      settlementDailyTimer = setInterval(() => {
+        settlementDailyTimer = setInterval(() => {
+          void runSettlementDailySweep().catch((err) => {
+            logger.error({ err }, 'runSettlementDailySweep job failed');
+          });
+        }, 24 * 60 * 60 * 1000);
         void runSettlementDailySweep().catch((err) => {
-          logger.error({ err }, 'runSettlementDailySweep job failed');
+          logger.error({ err }, 'runSettlementDailySweep initial run failed');
         });
-      }, 24 * 60 * 60 * 1000);
-      void runSettlementDailySweep().catch((err) => {
-        logger.error({ err }, 'runSettlementDailySweep initial run failed');
-      });
+      } else {
+        logger.info('Background settlement sweeps disabled in non-production environment');
+      }
       if (walletEnv.paymentProvider === 'razorpay') {
         autoRechargeTimer = startAutoRechargeBackgroundLoops();
       }

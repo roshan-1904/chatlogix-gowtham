@@ -1,0 +1,30 @@
+/**
+ * Global scrollbar removal & smooth touch-panning styles for ChatLogix portals.
+ * Import after each app's index.css (see main.tsx) so rules override component utilities.
+ */
+
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html,
+body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+body.is-drag-scrolling,
+body.is-drag-scrolling * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}

@@ -95,6 +95,7 @@ authRouter.post(
 
     res.json({
       token,
+      refreshToken,
       user: {
         phoneNumber: verification.phoneNumber,
         roles,
@@ -155,6 +156,7 @@ authRouter.post(
 
     res.json({
       token,
+      refreshToken,
       user: {
         phoneNumber: verification.phoneNumber,
         roles: ['vendor'],
@@ -186,7 +188,10 @@ authRouter.post(
 authRouter.post(
   '/refresh',
   asyncHandler(async (req: Request, res: Response) => {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+    const rawToken =
+      (req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined) ||
+      (req.body?.refreshToken as string | undefined) ||
+      (req.headers['x-refresh-token'] as string | undefined);
 
     if (!rawToken) {
       res.status(401).json({ error: 'Refresh token is required' });
@@ -208,6 +213,7 @@ authRouter.post(
 
     res.json({
       token,
+      refreshToken: rotated.rawToken,
       user: {
         phoneNumber,
         roles,
@@ -221,7 +227,10 @@ authRouter.post(
 authRouter.post(
   '/logout',
   asyncHandler(async (req: Request, res: Response) => {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+    const rawToken =
+      (req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined) ||
+      (req.body?.refreshToken as string | undefined) ||
+      (req.headers['x-refresh-token'] as string | undefined);
 
     if (rawToken) {
       await revokeRefreshToken(rawToken);

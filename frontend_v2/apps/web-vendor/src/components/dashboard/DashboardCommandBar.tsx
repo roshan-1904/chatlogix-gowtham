@@ -29,7 +29,7 @@ export function DashboardCommandBar({
   return (
     <header className="flex flex-col gap-3 sm:gap-4">
       <div>
-        <h1 className="text-xl font-bold text-primary-500 sm:text-2xl">Dashboard</h1>
+        <h1 className="text-xl font-bold clx-gradient-heading sm:text-2xl">Dashboard</h1>
         <p className="text-xs text-gray-500 sm:text-sm">
           {vendorName ? `Welcome back, ${vendorName}` : 'Operations overview for your shop'}
         </p>

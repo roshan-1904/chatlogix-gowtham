@@ -1,26 +1,34 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { AuthState, AuthResponse, SendCodeResponse, UserRole, User, SignupResponse, RegistrationStatus } from './types';
 import { tokenStorage } from './storage';
-import { AuthApi } from './api';
+import type { AuthApi } from './api';
 
 // Utility to decode JWT token payload (without verification)
 // This is safe for extracting user info - backend verifies the signature
-function decodeJWT(token: string): { userId: string; phoneNumber: string; roles: string[]; vendorId?: string; registrationStatus?: string; exp?: number } | null {
+type DecodedJwtPayload = {
+  userId: string;
+  phoneNumber: string;
+  roles: string[];
+  vendorId?: string;
+  registrationStatus?: string;
+  exp?: number;
+};
+
+function decodeJWT(token: string): DecodedJwtPayload | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) {
       return null;
     }
-    
+
     // Decode base64url encoded payload
     const payload = parts[1];
     const decoded = JSON.parse(
       atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    );
-    
+    ) as DecodedJwtPayload;
+
     return decoded;
-  } catch (error) {
-    console.warn('Failed to decode JWT token:', error);
+  } catch {
     return null;
   }
 }
@@ -80,6 +88,7 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
 
   const clearSession = useCallback(() => {
     tokenStorage.removeToken();
+    tokenStorage.removeRefreshToken();
     setState({
       user: null,
       token: null,
@@ -88,8 +97,11 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
     });
   }, []);
 
-  const applySession = useCallback((token: string, user: User) => {
+  const applySession = useCallback((token: string, user: User, refreshToken?: string) => {
     tokenStorage.setToken(token);
+    if (refreshToken) {
+      tokenStorage.setRefreshToken(refreshToken);
+    }
     setState({
       user,
       token,
@@ -100,6 +112,7 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
 
   const restoreSession = useCallback(async () => {
     const token = tokenStorage.getToken();
+    const storedRefreshToken = tokenStorage.getRefreshToken();
 
     if (token && !isTokenExpired(token)) {
       const user = extractUserFromToken(token);
@@ -109,10 +122,16 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
       }
     }
 
+    // Only attempt refresh if we previously had a session
+    if (!token && !storedRefreshToken) {
+      clearSession();
+      return;
+    }
+
     try {
-      const response = await api.refresh();
+      const response = await api.refresh(storedRefreshToken);
       if (response) {
-        applySession(response.token, response.user);
+        applySession(response.token, response.user, response.refreshToken);
         return;
       }
     } catch (error) {
@@ -139,7 +158,7 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
     async (phoneNumber: string, sessionInfo: string, code: string) => {
       try {
         const response: SignupResponse = await api.signupVerify(phoneNumber, sessionInfo, code);
-        applySession(response.token, response.user);
+        applySession(response.token, response.user, response.refreshToken);
         return response;
       } catch (error) {
         setState((prev) => ({
@@ -156,7 +175,7 @@ export function AuthProvider({ children, api }: AuthProviderProps) {
     async (phoneNumber: string, sessionInfo: string, code: string) => {
       try {
         const response: AuthResponse = await api.verifyCode(phoneNumber, sessionInfo, code);
-        applySession(response.token, response.user);
+        applySession(response.token, response.user, response.refreshToken);
       } catch (error) {
         setState((prev) => ({
           ...prev,

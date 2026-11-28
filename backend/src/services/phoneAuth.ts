@@ -15,7 +15,7 @@ import {
 } from '../utils/sendCodeRateLimit.js';
 
 const PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
-const OTP_EXPIRY_MS = 2 * 60 * 1000;
+const DEV_OTP_EXPIRY_MS = 15 * 60 * 1000;
 const IDENTITY_TOOLKIT = 'https://identitytoolkit.googleapis.com/v1';
 const DEV_OTP = '123456';
 /** Suggested wait when Firebase returns TOO_MANY_ATTEMPTS_TRY_LATER */
@@ -30,6 +30,7 @@ interface OtpSession {
 }
 
 const otpSessions = new Map<string, OtpSession>();
+const consumedDevSessions = new Set<string>();
 const firebaseSendFailures = new Map<string, number>();
 
 setInterval(() => {
@@ -38,6 +39,49 @@ setInterval(() => {
     if (session.expiresAt < now) otpSessions.delete(sessionId);
   }
 }, 60 * 1000).unref?.();
+
+function getDevOtpSigningSecret(): string {
+  return env.AUTH_JWT_SECRET || 'chatlogix-dev-otp-secret';
+}
+
+function signDevSessionPayload(payloadB64: string): string {
+  return crypto
+    .createHmac('sha256', getDevOtpSigningSecret())
+    .update(payloadB64)
+    .digest('base64url');
+}
+
+function createSignedDevSessionId(phoneNumber: string, expiresAt: number): string {
+  const payloadB64 = Buffer.from(
+    JSON.stringify({
+      p: phoneNumber,
+      exp: expiresAt,
+      n: crypto.randomBytes(8).toString('hex')
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = signDevSessionPayload(payloadB64);
+  return `dev1.${payloadB64}.${sig}`;
+}
+
+function parseSignedDevSession(sessionInfo: string): { phoneNumber: string; expiresAt: number } | null {
+  const parts = sessionInfo.split('.');
+  if (parts.length !== 3 || parts[0] !== 'dev1') return null;
+  const [, payloadB64, sig] = parts;
+  const expectedSig = signDevSessionPayload(payloadB64);
+  if (sig.length !== expectedSig.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      p?: unknown;
+      exp?: unknown;
+    };
+    if (typeof parsed.p !== 'string' || typeof parsed.exp !== 'number') return null;
+    return { phoneNumber: parsed.p, expiresAt: parsed.exp };
+  } catch {
+    return null;
+  }
+}
 
 function isFirebasePhoneAuth(): boolean {
   return Boolean(env.FIREBASE_API_KEY);
@@ -57,12 +101,6 @@ function assertPhoneNumber(phoneNumber: string): string {
 function allowDevOtp(): boolean {
   if (env.NODE_ENV === 'production') return false;
   return env.AUTH_ALLOW_DEV_OTP !== 'false';
-}
-
-function generateSessionId(phoneNumber: string): string {
-  return crypto.createHash('sha256')
-    .update(`${phoneNumber}:${Date.now()}:${crypto.randomBytes(16).toString('hex')}`)
-    .digest('hex');
 }
 
 interface IdentityToolkitResponse {
@@ -212,11 +250,12 @@ async function assertSendCodeRateLimit(phoneNumber: string): Promise<void> {
 }
 
 function createDevOtpSession(normalizedPhone: string): { sessionInfo: string; delivery: 'dev' } {
-  const sessionId = generateSessionId(normalizedPhone);
+  const expiresAt = Date.now() + DEV_OTP_EXPIRY_MS;
+  const sessionId = createSignedDevSessionId(normalizedPhone, expiresAt);
   otpSessions.set(sessionId, {
     phoneNumber: normalizedPhone,
     otp: DEV_OTP,
-    expiresAt: Date.now() + OTP_EXPIRY_MS,
+    expiresAt,
     attempts: 0
   });
   logger.warn({ phoneNumber: normalizedPhone, sessionId }, 'DEV OTP session created');
@@ -311,16 +350,30 @@ function verifyDevOtpSession(
   phoneNumber: string;
   isNewUser: boolean;
 } {
-  const session = otpSessions.get(sessionInfo);
+  let session = otpSessions.get(sessionInfo);
+  if (!session && !consumedDevSessions.has(sessionInfo)) {
+    const restored = parseSignedDevSession(sessionInfo);
+    if (restored) {
+      session = {
+        phoneNumber: restored.phoneNumber,
+        otp: DEV_OTP,
+        expiresAt: restored.expiresAt,
+        attempts: 0
+      };
+      otpSessions.set(sessionInfo, session);
+    }
+  }
   if (!session) {
     throw new CustomError('Invalid or expired session', 401, ErrorType.AUTHENTICATION, ErrorSeverity.MEDIUM);
   }
   if (Date.now() > session.expiresAt) {
     otpSessions.delete(sessionInfo);
+    consumedDevSessions.add(sessionInfo);
     throw new CustomError('Verification code has expired', 401, ErrorType.AUTHENTICATION, ErrorSeverity.MEDIUM);
   }
   if (session.attempts >= 5) {
     otpSessions.delete(sessionInfo);
+    consumedDevSessions.add(sessionInfo);
     throw new CustomError(
       'Too many verification attempts. Please request a new code',
       429,
@@ -333,6 +386,7 @@ function verifyDevOtpSession(
     throw new CustomError('Invalid verification code', 401, ErrorType.AUTHENTICATION, ErrorSeverity.MEDIUM);
   }
   otpSessions.delete(sessionInfo);
+  consumedDevSessions.add(sessionInfo);
   const userId = crypto.createHash('sha256').update(session.phoneNumber).digest('hex').substring(0, 16);
   logger.info({ phoneNumber: session.phoneNumber, userId }, 'OTP verified successfully');
   return { userId, phoneNumber: session.phoneNumber, isNewUser: false };

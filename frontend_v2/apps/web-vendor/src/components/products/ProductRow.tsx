@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { Badge } from '@chatlogix/ui';
+import { ProductMediaImage } from './ProductMediaImage';
 import { formatAmountWithSymbol } from '../../utils/currency';
 import type { Product } from '../../types/product';
 
@@ -12,6 +13,7 @@ interface ProductRowProps {
   onEdit: () => void;
   onDelete: () => void;
   onToggleStatus: () => void;
+  onFixOffer?: () => void;
   isSelected?: boolean;
   onSelect?: (selected: boolean) => void;
 }
@@ -21,6 +23,7 @@ export function ProductRow({
   onEdit,
   onDelete,
   onToggleStatus,
+  onFixOffer,
   isSelected = false,
   onSelect,
 }: ProductRowProps) {
@@ -41,17 +44,17 @@ export function ProductRow({
       
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
-          {product.imageUrl ? (
-            <img
-              src={product.imageUrl}
+          <div className="relative w-11 h-11 rounded-lg bg-gray-100 overflow-hidden shrink-0 border border-gray-200 shadow-xs">
+            <ProductMediaImage
+              src={product.media?.find((m) => m.kind === 'image' && m.isActive !== false)?.previewUrl || product.imageUrl}
               alt={product.name}
-              className="w-10 h-10 rounded object-cover"
             />
-          ) : (
-            <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
-              📦
-            </div>
-          )}
+            {product.media && product.media.filter((m) => m.kind === 'image' && m.isActive !== false).length > 1 && (
+              <span className="absolute bottom-0 right-0 bg-black/70 text-white text-[9px] font-bold px-1 rounded-tl shadow-xs">
+                +{product.media.filter((m) => m.kind === 'image' && m.isActive !== false).length}
+              </span>
+            )}
+          </div>
           <div>
             <button
               type="button"
@@ -72,12 +75,55 @@ export function ProductRow({
       </td>
 
       <td className="px-4 py-3">
-        <span className="font-semibold text-gray-900">
-          {formatAmountWithSymbol(product.basePrice * 100)}
-        </span>
-        <span className="text-xs text-gray-500 ml-1">
-          / {product.baseQuantity} {product.baseUnit}
-        </span>
+        {typeof product.discountPrice === 'number' && product.discountPrice > 0 && product.discountPrice < product.basePrice ? (
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-base font-extrabold text-emerald-600 drop-shadow-sm">
+                {formatAmountWithSymbol(product.discountPrice * 100)}
+              </span>
+              <span className="line-through text-xs font-medium text-gray-400">
+                {formatAmountWithSymbol(product.basePrice * 100)}
+              </span>
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-rose-500 to-red-500 text-white shadow-[0_2px_8px_rgba(244,63,94,0.35),inset_0_1px_0_rgba(255,255,255,0.4)] border border-rose-300/40">
+                🔥 {product.discountPercent ?? Math.round(((product.basePrice - product.discountPrice) / product.basePrice) * 100)}% OFF
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-gray-500">
+                / {product.baseQuantity} {product.baseUnit}
+              </span>
+              {onFixOffer && (
+                <button
+                  type="button"
+                  onClick={onFixOffer}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-200 transition-colors shadow-xs"
+                >
+                  ✏️ Edit Offer
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <div>
+              <span className="font-semibold text-gray-900">
+                {formatAmountWithSymbol(product.basePrice * 100)}
+              </span>
+              <span className="text-xs text-gray-500 ml-1">
+                / {product.baseQuantity} {product.baseUnit}
+              </span>
+            </div>
+            {onFixOffer && (
+              <button
+                type="button"
+                onClick={onFixOffer}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-md border border-indigo-200 transition-colors shadow-xs"
+              >
+                🏷️ Fix the Offers
+              </button>
+            )}
+          </div>
+        )}
       </td>
 
       <td className="px-4 py-3">
@@ -107,6 +153,18 @@ export function ProductRow({
           </button>
           {showActions && (
             <div className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+              {onFixOffer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onFixOffer();
+                    setShowActions(false);
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-1.5 border-b border-gray-100"
+                >
+                  🏷️ Fix the Offers
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

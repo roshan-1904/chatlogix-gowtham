@@ -1,0 +1,426 @@
+/* ChatLogix Brand Identity & Motion System
+ * Derived directly from ChatLogix logo palette:
+ *   Navy Wordmark: #0A2540 / Deep Navy: #072349
+ *   Emerald Core:  #019D57 / Bright Mint: #68EEB1 / Pulse Green: #25D366
+ */
+
+:root {
+  --clx-navy: #0a2540;
+  --clx-navy-deep: #072349;
+  --clx-navy-mid: #10325c;
+  --clx-emerald: #019d57;
+  --clx-emerald-hover: #018248;
+  --clx-mint: #68eeb1;
+  --clx-whatsapp: #25d366;
+  --clx-surface-tint: #f6f9fc;
+  --clx-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --clx-font-sans: 'Poppins', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  font-family: var(--clx-font-sans);
+}
+
+/* ---------------- Keyframes ---------------- */
+
+@keyframes clxPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes clxItemStagger {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clxFloatOrb {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-10px, 12px, 0) scale(0.96);
+  }
+}
+
+@keyframes clxAuroraShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes clxBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes clxModalPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clxDropdownIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clxToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, -8px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes clxHaloPing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes clxNavGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(104, 238, 177, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(104, 238, 177, 0.85);
+  }
+}
+
+/* ---------------- Shell & Surfaces ---------------- */
+
+.clx-app-canvas {
+  background-color: var(--clx-surface-tint);
+  background-image:
+    radial-gradient(640px circle at 96% 4%, rgba(104, 238, 177, 0.11), transparent 60%),
+    radial-gradient(560px circle at 6% 96%, rgba(1, 157, 87, 0.065), transparent 58%),
+    radial-gradient(480px circle at 50% 0%, rgba(10, 37, 64, 0.03), transparent 65%);
+}
+
+.clx-glass-header {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid rgba(10, 37, 64, 0.08);
+  box-shadow:
+    0 1px 2px rgba(10, 37, 64, 0.04),
+    0 8px 24px -12px rgba(10, 37, 64, 0.08);
+}
+
+.clx-glass-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(10, 37, 64, 0.06) 0%,
+    rgba(1, 157, 87, 0.42) 35%,
+    rgba(104, 238, 177, 0.72) 55%,
+    rgba(10, 37, 64, 0.08) 100%
+  );
+  background-size: 200% 100%;
+  animation: clxAuroraShift 9s ease infinite;
+  pointer-events: none;
+}
+
+.clx-sidebar-shell {
+  background:
+    radial-gradient(280px circle at 18% 0%, rgba(104, 238, 177, 0.14), transparent 65%),
+    radial-gradient(240px circle at 90% 92%, rgba(1, 157, 87, 0.12), transparent 65%),
+    linear-gradient(180deg, #072349 0%, #0a2540 52%, #06182d 100%);
+  border-right: 1px solid rgba(104, 238, 177, 0.14);
+  box-shadow: 4px 0 28px -10px rgba(7, 35, 73, 0.35);
+}
+
+.clx-nav-item {
+  transition:
+    transform 0.24s var(--clx-ease-spring),
+    background 0.24s ease,
+    color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.clx-nav-item:hover {
+  transform: translateX(3px);
+}
+
+.clx-nav-active {
+  background: linear-gradient(
+    90deg,
+    rgba(1, 157, 87, 0.34) 0%,
+    rgba(104, 238, 177, 0.14) 75%,
+    rgba(104, 238, 177, 0.04) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 3px 0 0 #68eeb1,
+    0 6px 18px -6px rgba(1, 157, 87, 0.38);
+}
+
+.clx-nav-active-pill {
+  position: relative;
+}
+
+.clx-nav-active-pill::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #68eeb1 0%, #019d57 100%);
+  animation: clxNavGlow 2.8s ease-in-out infinite;
+}
+
+/* ---------------- Page & Stagger Transitions ---------------- */
+
+.clx-page-enter {
+  animation: clxPageEnter 0.38s var(--clx-ease-spring);
+}
+
+.clx-stagger > * {
+  animation: clxItemStagger 0.44s var(--clx-ease-spring) backwards;
+}
+
+.clx-stagger > *:nth-child(1) {
+  animation-delay: 25ms;
+}
+.clx-stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.clx-stagger > *:nth-child(3) {
+  animation-delay: 95ms;
+}
+.clx-stagger > *:nth-child(4) {
+  animation-delay: 130ms;
+}
+.clx-stagger > *:nth-child(5) {
+  animation-delay: 165ms;
+}
+.clx-stagger > *:nth-child(6) {
+  animation-delay: 200ms;
+}
+.clx-stagger > *:nth-child(n + 7) {
+  animation-delay: 235ms;
+}
+
+/* ---------------- Interactive Cards & Buttons ---------------- */
+
+.clx-card {
+  box-shadow:
+    0 1px 2px rgba(10, 37, 64, 0.04),
+    0 8px 24px -12px rgba(10, 37, 64, 0.09);
+  transition:
+    transform 0.28s var(--clx-ease-spring),
+    box-shadow 0.28s var(--clx-ease-spring),
+    border-color 0.22s ease;
+}
+
+.clx-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(1, 157, 87, 0.38);
+  box-shadow:
+    0 14px 30px -12px rgba(10, 37, 64, 0.16),
+    0 4px 12px -4px rgba(1, 157, 87, 0.14);
+}
+
+.clx-btn-interactive {
+  transition:
+    transform 0.22s var(--clx-ease-spring),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.clx-btn-interactive:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(10, 37, 64, 0.26);
+}
+
+.clx-btn-interactive:active:not(:disabled) {
+  transform: translateY(0) scale(0.975);
+}
+
+.clx-btn-shine {
+  overflow: hidden;
+}
+
+.clx-btn-shine:not(.fixed):not(.sticky):not(.absolute) {
+  position: relative;
+}
+
+.clx-btn-shine::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -130%;
+  width: 65%;
+  height: 140%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(104, 238, 177, 0.28) 54%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.65s var(--clx-ease-spring);
+  pointer-events: none;
+}
+
+.clx-btn-shine:hover:not(:disabled)::after {
+  left: 145%;
+}
+
+/* ---------------- Typography, Brand Glow & Ambient ---------------- */
+
+.clx-gradient-heading {
+  background: linear-gradient(125deg, #072349 0%, #0a2540 52%, #019d57 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.clx-brand-aurora {
+  background: linear-gradient(120deg, #072349 0%, #0a2540 42%, #019d57 100%);
+  background-size: 200% 200%;
+  animation: clxAuroraShift 11s ease infinite;
+}
+
+.clx-brand-pill-gradient {
+  background: linear-gradient(135deg, #0a2540 0%, #072349 48%, #019d57 100%);
+  background-size: 180% 180%;
+  animation: clxAuroraShift 8s ease infinite;
+}
+
+.clx-logo-hover {
+  transition:
+    transform 0.28s var(--clx-ease-spring),
+    filter 0.28s ease;
+}
+
+.clx-logo-hover:hover {
+  transform: scale(1.025);
+  filter: drop-shadow(0 4px 12px rgba(1, 157, 87, 0.24));
+}
+
+.clx-ambient-orb {
+  animation: clxFloatOrb 13s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.clx-ambient-orb-delayed {
+  animation: clxFloatOrb 16s ease-in-out infinite alternate-reverse;
+  pointer-events: none;
+}
+
+.clx-halo-ping {
+  animation: clxHaloPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* ---------------- Popovers, Modals & Toasts ---------------- */
+
+.clx-modal-backdrop {
+  background: rgba(7, 35, 73, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: clxBackdropFade 0.22s ease-out;
+}
+
+.clx-modal-panel {
+  border: 1px solid rgba(10, 37, 64, 0.08);
+  box-shadow:
+    0 24px 64px -16px rgba(7, 35, 73, 0.34),
+    0 8px 24px -8px rgba(1, 157, 87, 0.14);
+  animation: clxModalPop 0.3s var(--clx-ease-spring);
+}
+
+.clx-dropdown-enter {
+  transform-origin: top right;
+  animation: clxDropdownIn 0.22s var(--clx-ease-spring);
+}
+
+.clx-toast-enter {
+  animation: clxToastIn 0.36s var(--clx-ease-spring);
+}
+
+/* ---------------- Accessibility ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .clx-page-enter,
+  .clx-stagger > *,
+  .clx-glass-header::after,
+  .clx-nav-active-pill::before,
+  .clx-brand-aurora,
+  .clx-brand-pill-gradient,
+  .clx-ambient-orb,
+  .clx-ambient-orb-delayed,
+  .clx-halo-ping,
+  .clx-modal-backdrop,
+  .clx-modal-panel,
+  .clx-dropdown-enter,
+  .clx-toast-enter {
+    animation: none !important;
+  }
+
+  .clx-nav-item,
+  .clx-card,
+  .clx-btn-interactive,
+  .clx-btn-shine::after,
+  .clx-logo-hover {
+    transition: none !important;
+  }
+}

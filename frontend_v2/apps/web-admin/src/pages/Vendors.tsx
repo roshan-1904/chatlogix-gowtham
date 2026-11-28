@@ -78,8 +78,26 @@ export function Vendors() {
     );
   };
 
-  const vendorsQuery = useQuery({ queryKey: ['admin-vendors'], queryFn: listVendors });
+  const vendorsQuery = useQuery({
+    queryKey: ['admin-vendors'],
+    queryFn: listVendors,
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
+  });
   const vendors = useMemo(() => vendorsQuery.data ?? [], [vendorsQuery.data]);
+
+  const productTotals = useMemo(() => {
+    return vendors.reduce(
+      (acc, v) => {
+        acc.total += v.productCount ?? 0;
+        acc.available += v.availableProductCount ?? v.productCount ?? 0;
+        acc.newToday += v.newProductsToday ?? 0;
+        acc.new7d += v.newProducts7d ?? 0;
+        return acc;
+      },
+      { total: 0, available: 0, newToday: 0, new7d: 0 }
+    );
+  }, [vendors]);
 
   const visible = useMemo(
     () => vendors.filter((v) => matches(v, search, statusFilter)),
@@ -101,12 +119,60 @@ export function Vendors() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold text-[#072349] sm:text-3xl">Vendors</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          AI wallet, order-payment settlement (Route), markup, and platform-fee invoices per shop.
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold text-[#072349] sm:text-3xl">Vendors</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            AI wallet, order-payment settlement (Route), product counts, markup, and platform-fee invoices per shop.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          Live product sync
+        </span>
       </header>
+
+      {!vendorsQuery.isLoading && !vendorsQuery.isError && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Card className="p-3.5 border-gray-200 bg-white">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Total Shops
+            </p>
+            <p className="mt-1 text-2xl font-bold text-[#072349]">
+              {vendors.length.toLocaleString('en-IN')}
+            </p>
+          </Card>
+          <Card className="p-3.5 border-blue-100 bg-blue-50/40">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+              Products Available
+            </p>
+            <p className="mt-1 text-2xl font-bold text-[#072349]">
+              {productTotals.available.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-gray-500">
+              {productTotals.total.toLocaleString('en-IN')} active total
+            </p>
+          </Card>
+          <Card className="p-3.5 border-emerald-100 bg-emerald-50/40">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+              New Added Today
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700">
+              +{productTotals.newToday.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-gray-500">since midnight IST</p>
+          </Card>
+          <Card className="p-3.5 border-indigo-100 bg-indigo-50/40">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
+              New (Last 7 Days)
+            </p>
+            <p className="mt-1 text-2xl font-bold text-indigo-700">
+              +{productTotals.new7d.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-gray-500">recent additions</p>
+          </Card>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="w-full max-w-sm">
@@ -183,10 +249,18 @@ export function Vendors() {
                             <p className="truncate text-xs text-gray-500">
                               {vendor.phone || vendor.email || '—'}
                             </p>
-                            <div className="mt-1">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <Badge variant={badge.variant} className={badge.className}>
                                 {badge.label}
                               </Badge>
+                              <span className="inline-flex items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
+                                📦 {vendor.availableProductCount ?? vendor.productCount ?? 0} products
+                              </span>
+                              {(vendor.newProductsToday ?? 0) > 0 && (
+                                <span className="inline-flex items-center rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                                  +{vendor.newProductsToday} new
+                                </span>
+                              )}
                             </div>
                           </div>
                           <div className="shrink-0 text-right">

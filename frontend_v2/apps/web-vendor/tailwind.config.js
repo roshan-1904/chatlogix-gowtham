@@ -10,6 +10,10 @@ export default {
   theme: {
     extend: {
       ...designTokens.theme.extend,
+      fontFamily: {
+        ...designTokens.theme.extend.fontFamily,
+        sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+      },
     },
   },
   plugins: [],

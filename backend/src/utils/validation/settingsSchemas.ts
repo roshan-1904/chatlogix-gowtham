@@ -11,10 +11,16 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Validates business name, phone, email, and category
  */
 export const businessInfoSchema = z.object({
-  businessName: z.string().min(1, 'Business name is required').max(255, 'Business name must be less than 255 characters'),
-  phone: z.string().regex(phoneRegex, 'Phone number must be in E.164 format (+123456789)'),
-  email: z.string().regex(emailRegex, 'Invalid email format'),
-  category: z.string().max(100, 'Category must be less than 100 characters').optional(),
+  businessName: z.string().trim().min(1, 'Business name is required').max(255, 'Business name must be less than 255 characters'),
+  phone: z.string().trim().min(5, 'Phone number must be at least 5 digits').max(30),
+  email: z.string().trim().email('Invalid email format').or(z.literal('')).optional().nullable(),
+  category: z.string().max(100, 'Category must be less than 100 characters').optional().nullable(),
+  shopAddress: z.string().max(2000, 'Shop address must be less than 2000 characters').optional().nullable(),
+  profilePictureUrl: z.string().max(5000000, 'Profile picture is too large').optional().nullable(),
+  instagram: z.string().max(255, 'Instagram must be less than 255 characters').optional().nullable(),
+  facebook: z.string().max(255, 'Facebook must be less than 255 characters').optional().nullable(),
+  website: z.string().max(255, 'Website must be less than 255 characters').optional().nullable(),
+  bio: z.string().max(1000, 'Bio must be less than 1000 characters').optional().nullable(),
 });
 
 export type BusinessInfoInput = z.infer<typeof businessInfoSchema>;

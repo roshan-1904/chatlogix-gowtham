@@ -17,6 +17,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/faqs/new': 'New FAQ',
   '/settings': 'Settings',
   '/settings/whatsapp': 'WhatsApp connection',
+  '/support': 'Admin Support',
   '/wallet': 'Wallet'
 };
 

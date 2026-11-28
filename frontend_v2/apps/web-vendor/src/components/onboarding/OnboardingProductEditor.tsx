@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Input } from '@chatlogix/ui';
-import { PriceCalculator } from '../products/PriceCalculator';
 import { onboardingCopy } from './onboardingCopy';
 import { createManualProductDraft, ONBOARDING_DEMO_PRODUCT_LIMIT } from '../../lib/productDraft';
 import { UNIT_OPTIONS } from '../../lib/productUnits';
@@ -55,9 +54,6 @@ export function OnboardingProductEditor({ drafts, onChange, disabled }: Props) {
       {drafts.map((row) => {
         const missingPrice = row.basePrice === null || row.basePrice <= 0;
         const expanded = expandedId === row.rowId;
-        const basePriceRupees = row.basePrice != null && row.basePrice > 0 ? row.basePrice / 100 : 0;
-        const showPricePreview =
-          row.baseUnit.trim().length > 0 && basePriceRupees > 0 && row.baseQuantity > 0;
 
         return (
           <article
@@ -240,19 +236,6 @@ export function OnboardingProductEditor({ drafts, onChange, disabled }: Props) {
                       />
                     </div>
                   </div>
-
-                  {showPricePreview ? (
-                    <div className="mt-3">
-                      <PriceCalculator
-                        basePrice={basePriceRupees}
-                        baseQuantity={row.baseQuantity}
-                        baseUnit={row.baseUnit}
-                        isDivisible={row.isDivisible ?? false}
-                        minOrderQuantity={row.minOrderQuantity}
-                        maxOrderQuantity={row.maxOrderQuantity}
-                      />
-                    </div>
-                  ) : null}
                 </div>
 
                 {missingPrice ? (
